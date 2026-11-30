@@ -229,6 +229,10 @@
         method: 'POST', body: { name: nm, data: data }
       }).then(function (res) {
         if (!res.ok) return res;
+        // 记住「当前项目」，编辑器里的「⚙ 数据」要靠它把表挂到这个项目上
+        try {
+          localStorage.setItem('wr-active-project', JSON.stringify({ id: res.id, name: nm }));
+        } catch (e) { }
         return refresh().then(function () {
           if (document.body && document.body.getAttribute('data-pt-page') === 'home') renderMyProjects();
           return res;
@@ -314,12 +318,24 @@
   /* ============================================================
      载入到编辑器：写草稿键 → 跳转 editor.html
      ============================================================ */
-  function openInEditor(data, from) {
+  function openInEditor(data, from, openData) {
     try { localStorage.setItem('wr-studio-project-v1', JSON.stringify(data)); }
     catch (e) { toast('本地空间不足，无法载入', true); return; }
+    // 记住来源项目：编辑器里「⚙ 数据」据此给这个项目建表（模板来源不算项目）
+    try {
+      var m = /^proj:(.+)$/.exec(String(from || ''));
+      if (m) {
+        var src = projects().filter(function (x) { return x.id === m[1]; })[0];
+        localStorage.setItem('wr-active-project', JSON.stringify({ id: m[1], name: src ? src.name : '' }));
+      } else if (/^tpl:/.test(String(from || ''))) {
+        // 从模板新建的页面还不属于任何项目，别把上一份项目的数据带过来
+        localStorage.removeItem('wr-active-project');
+      }
+    } catch (e) { }
     var url = 'editor.html';
     var q = [];
     if (from) q.push('from=' + encodeURIComponent(from));
+    if (openData) q.push('open=data');
     if (q.length) url += '?' + q.join('&');
     window.location.href = url;
   }
@@ -332,6 +348,13 @@
     var p = projects().filter(function (x) { return x.id === id; })[0];
     if (!p) { toast('项目不存在', true); return; }
     openInEditor(clone(p.data), 'proj:' + id);
+  }
+  /* 从「我的项目」直接进数据后台：载入项目 + 让编辑器自动打开「⚙ 数据」 */
+  function openProjectData(id) {
+    var p = projects().filter(function (x) { return x.id === id; })[0];
+    if (!p) { toast('项目不存在', true); return; }
+    if (MODE !== 'flask') { toast('本地演示版没有后端，数据后台需要 Flask 服务', true); return; }
+    openInEditor(clone(p.data), 'proj:' + id, true);
   }
 
   /* ============================================================
@@ -435,6 +458,9 @@
         '<div class="pt-meta">更新于 ' + timeStr(p.updatedAt) + '</div>' +
         '<div class="pt-row">' +
         '<button class="pt-btn pt-btn-primary pt-btn-sm" data-proj="' + esc(p.id) + '">继续编辑</button>' +
+        '</div>' +
+        '<div class="pt-row">' +
+        '<button class="pt-btn pt-btn-ghost pt-btn-sm" data-projdata="' + esc(p.id) + '" title="给这个项目建数据表、开数据接口">⚙ 数据</button>' +
         '<button class="pt-btn pt-btn-ghost pt-btn-sm" data-delproj="' + esc(p.id) + '" title="删除项目">删除</button>' +
         '</div></div>';
     }).join('');
@@ -1164,6 +1190,7 @@
       if ((el = t.closest('[data-cat]'))) { tplCategory = el.getAttribute('data-cat'); renderTemplates(); return; }
       if ((el = t.closest('[data-use]'))) { useTemplate(el.getAttribute('data-use')); return; }
       if ((el = t.closest('[data-proj]'))) { continueProject(el.getAttribute('data-proj')); return; }
+      if ((el = t.closest('[data-projdata]'))) { openProjectData(el.getAttribute('data-projdata')); return; }
       if ((el = t.closest('[data-deltpl]'))) {
         if (window.confirm('确定删除这个模板吗？')) {
           Promise.resolve(deleteTemplate(el.getAttribute('data-deltpl'))).then(function (res) {

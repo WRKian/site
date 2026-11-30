@@ -1960,11 +1960,23 @@ def data_api(name):
 
 @app.after_request
 def _wr_data_cors(resp):
-    if request.path.startswith("/api/data/"):
+    # 两套数据接口都要能被任意域名下的页面调用：
+    #   /api/data/<表>            —— 站长在整站库里开的表（老功能）
+    #   /p/<项目id>/api/data/<表>  —— 用户给自己项目建的表（新功能）
+    if request.path.startswith("/api/data/") or re.match(r"^/p/[^/]+/api/data/", request.path):
         resp.headers["Access-Control-Allow-Origin"] = "*"
         resp.headers["Access-Control-Allow-Headers"] = "Content-Type, X-Api-Key"
         resp.headers["Access-Control-Allow-Methods"] = "GET, POST, OPTIONS"
     return resp
+
+
+# ---------------------------------------------------------------- 项目级数据空间
+# 每个项目自己的表 / 数据 / 接口密钥，和站长那套整站数据库完全隔离。
+import project_data as _project_data
+
+_project_data.init(app, db=db, Project=Project, ok=ok, fail=fail, body=body,
+                   now_ms=now_ms, q=_q, short_err=_short_db_error,
+                   rate_ok=_wr_rate_ok, db_token=_db_token)
 
 # ---------------------------------------------------------------- 静态资源
 @app.route("/<path:filename>")

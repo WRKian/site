@@ -402,7 +402,7 @@
     boxThemeDarkText: { k: 'boxThemeDarkText', label: '深色模式 · 文字色', type: 'color' },
     boxThemeDarkAccent: { k: 'boxThemeDarkAccent', label: '深色模式 · 强调色', type: 'color' },
     boxThemeDarkLink: { k: 'boxThemeDarkLink', label: '深色模式 · 链接色', type: 'color' },
-    boxTextColor: { k: 'boxTextColor', label: '模块文字色', type: 'color', hint: '统一覆盖模块内所有文字颜色（按钮 / 链接可单独设）' },
+    boxTextColor: { k: 'boxTextColor', label: '模块文字色', type: 'color', hint: '统一覆盖模块内文字；支持渐变，作用于标题 / 段落 / 卡片标题，徽章与按钮不参与（渐变裁切会吃掉它们自己的底色）' },
     boxBg: { k: 'boxBg', label: '模块背景', type: 'color', hint: '覆盖或叠加在模块背景上，支持渐变；留空用组件自带背景' },
     boxAccent: { k: 'boxAccent', label: '模块强调色', type: 'color', hint: '只改本模块的按钮 / 图标 / 进度条 / 链接色' },
     boxLinkColor: { k: 'boxLinkColor', label: '链接颜色', type: 'color', hint: '模块内所有链接文字的颜色（留空跟随强调色）' },
@@ -432,6 +432,10 @@
     boxBgRepeat: { k: 'boxBgRepeat', label: '背景平铺', type: 'seg', opts: [['repeat', '平铺'], ['no-repeat', '不平铺']] },
     boxBorderStyle: { k: 'boxBorderStyle', label: '边框样式', type: 'seg', opts: [['solid', '实线'], ['dashed', '虚线'], ['dotted', '点线'], ['double', '双线']] },
     boxPadY: { k: 'boxPadY', label: '上下内边距', type: 'range', min: 0, max: 160, unit: 'px', hint: '覆盖模块默认的内边距（0 = 跟随组件自带值）' },
+    boxPadX: { k: 'boxPadX', label: '左右内边距', type: 'range', min: 0, max: 160, unit: 'px', hint: '0 = 跟随组件自带值' },
+    boxMarginX: { k: 'boxMarginX', label: '左右外边距', type: 'range', min: 0, max: 120, unit: 'px' },
+    boxTextAlign: { k: 'boxTextAlign', label: '文字对齐', type: 'seg', opts: [['', '默认'], ['left', '左'], ['center', '中'], ['right', '右'], ['justify', '两端']], hint: '覆盖模块内部的文字对齐，不改变模块自身位置' },
+    boxTextIndent: { k: 'boxTextIndent', label: '段落首行缩进', type: 'range', min: 0, max: 4, unit: 'em', hint: '只作用于段落，标题不受影响；中文正文常用 2em' },
     boxTextDeco: { k: 'boxTextDeco', label: '文字装饰', type: 'seg', opts: [['none', '无'], ['underline', '下划线'], ['line-through', '删除线'], ['overline', '上划线']] },
 
     /* ===================================================================
@@ -609,7 +613,8 @@
     boxFilter: 'none', boxBlend: 'normal', boxBackdrop: '0', boxRotate: 0, boxScale: 100,
     boxCursor: '', boxPointer: 'auto', boxAriaLabel: '', boxPrintHide: '0',
     boxBgImage: '', boxBgSize: 'cover', boxBgRepeat: 'no-repeat',
-    boxBorderStyle: 'solid', boxPadY: 0, boxTextDeco: 'none'
+    boxBorderStyle: 'solid', boxPadY: 0, boxTextDeco: 'none',
+    boxPadX: 0, boxMarginX: 0, boxTextAlign: '', boxTextIndent: 0
   };
   function cv(p, k) {
     var v = p ? p[k] : undefined;
@@ -1662,7 +1667,7 @@
     dlTitle: { k: 'dlTitle', label: '区块标题', type: 'text' },
     dlTable: { k: 'dlTable', label: '数据表', type: 'text', hint: '数据库里那张表的名字，如 note_book' },
     dlKey: { k: 'dlKey', label: '接口密钥', type: 'text', hint: '在「⚙ 数据 → 数据接口」里生成，留空就用示例数据' },
-    dlBase: { k: 'dlBase', label: '接口地址', type: 'text', hint: '留空 = 同源 /api/data/表名；页面放在别的域名下要填完整地址' },
+    dlBase: { k: 'dlBase', label: '接口地址', type: 'text', hint: '填项目后端根地址（如 https://你的域名/p/项目id），留空则用同源 /api/data/表名' },
     dlLayout: { k: 'dlLayout', label: '版式', type: 'seg', opts: [['card', '卡片'], ['list', '列表'], ['table', '表格']] },
     dlLimit: { k: 'dlLimit', label: '显示条数', type: 'text', hint: '1–200，默认 6' },
     dlShow: { k: 'dlShow', label: '显示字段', type: 'text', hint: '用逗号分隔，留空显示全部字段' },
@@ -1673,7 +1678,7 @@
     dfTitle: { k: 'dfTitle', label: '表单标题', type: 'text' },
     dfTable: { k: 'dfTable', label: '提交到数据表', type: 'text', hint: '和上面的数据列表同一张表即可' },
     dfKey: { k: 'dfKey', label: '接口密钥', type: 'text' },
-    dfBase: { k: 'dfBase', label: '接口地址', type: 'text', hint: '留空 = 同源' },
+    dfBase: { k: 'dfBase', label: '接口地址', type: 'text', hint: '填项目后端根地址，留空则用同源' },
     dfFields: { k: 'dfFields', label: '表单字段', type: 'rows', cols: ['字段名', '标签', '类型', '必填'], hint: '类型可填 text / textarea / number / email / date' },
     dfBtn: { k: 'dfBtn', label: '按钮文字', type: 'text' },
     dfOk: { k: 'dfOk', label: '成功提示', type: 'text' },
@@ -2199,8 +2204,10 @@
     if (mw > 0) o.push('max-width:' + mw + 'px');
     if (mh > 0) o.push('min-height:' + mh + 'px');
     if (h > 0) o.push('height:' + h + 'px');
+    var mx = Math.max(0, cnum(p, 'boxMarginX'));
     if (my > 0) { o.push('margin-top:' + my + 'px', 'margin-bottom:' + my + 'px'); }
-    if (limited) {
+    if (mx > 0) { o.push('margin-left:' + mx + 'px', 'margin-right:' + mx + 'px'); }
+    if (limited && mx === 0) {
       var al = cv(p, 'boxAlign');
       if (al === 'center') o.push('margin-left:auto', 'margin-right:auto');
       else if (al === 'right') o.push('margin-left:auto', 'margin-right:0');
@@ -2313,9 +2320,9 @@
         (list || []).forEach(function (b) {
           if (!b) return;
           if (b.type === 'darkmode' && b.p) {
-            d.bg = safeCssColor(b.p.dmDarkBg, d.bg);
+            d.bg = paint(b.p.dmDarkBg, '') || d.bg;
             d.text = safeCssColor(b.p.dmDarkText, d.text);
-            d.card = safeCssColor(b.p.dmDarkCard, d.card);
+            d.card = paint(b.p.dmDarkCard, '') || d.card;
           }
           if (b.children) walk(b.children);
         });
@@ -2351,7 +2358,9 @@
     var acc = String(cv(p, 'boxAccent') || '').trim();
     if (acc) o.push('--wr-accent:' + safeCssColor(acc));           // 覆盖本模块强调色（大量组件用 var(--wr-accent)）
     var ink = String(cv(p, 'boxTextColor') || '').trim();
-    if (ink) o.push('--wr-mod-ink:' + safeCssColor(ink));           // 由 wr-mod-ink 类配合 !important 规则生效
+    var inkGrad = isGradient(ink) ? paint(ink) : (isGradient(String(p.color || '')) ? paint(p.color) : '');
+    if (inkGrad) o.push('--wr-grad-ink:' + inkGrad);                 // 标题 / 段落用背景裁切做渐变字
+    else if (ink) o.push('--wr-mod-ink:' + safeCssColor(ink));
     // 锁定配色但未设文字色时，冻结为页面浅色文字基准，避免深色模式下继承浅字导致浅底看不清
     if (lockColor && !ink) o.push('color:#16233a');
     var lk = String(cv(p, 'boxLinkColor') || '').trim();
@@ -2431,6 +2440,8 @@
       soft: '0 2px 8px rgba(0,0,0,.22)', hard: '2px 3px 0 rgba(0,0,0,.22)', glow: '0 0 16px currentColor'
     };
     var tsh = tshMap[cv(p, 'boxTextShadow')]; if (tsh) o.push('text-shadow:' + tsh);
+    var ti = cnum(p, 'boxTextIndent');
+    if (ti > 0) o.push('--wr-indent:' + ti + 'em');
 
     /* --- 视觉效果：用独立的 rotate / scale 属性，避免与进场动画的 transform 冲突 --- */
     var fltMap = {
@@ -2472,7 +2483,10 @@
         if (String(cv(p, 'boxThemeLightLink') || '').trim()) c.push('wr-mod-links');
       }
     }
-    if (String(cv(p, 'boxTextColor') || '').trim()) c.push('wr-mod-ink');
+    var inkVal = String(cv(p, 'boxTextColor') || '');
+    if (cnum(p, 'boxTextIndent') > 0) c.push('wr-indent');
+    if (isGradient(inkVal) || isGradient(String(p.color || ''))) c.push('wr-grad-text');
+    else if (inkVal.trim()) c.push('wr-mod-ink');
     if (String(cv(p, 'boxLinkColor') || '').trim()) c.push('wr-mod-links');
     if (String(cv(p, 'boxHref') || '').trim()) c.push('wr-haslink');
     if (String(cv(p, 'boxPrintHide') || '') === '1') c.push('wr-print-hide');
@@ -2676,11 +2690,15 @@
     // 毛玻璃：没有背景时给一层半透明底色，否则 backdrop-filter 看不出效果
     if (String(cv(p, 'boxBackdrop') || '') === '1' && !ovrBg && !paint(p.bg)) ovrBg = 'rgba(255,255,255,.14)';
     var ovrPadY = cnum(p, 'boxPadY');
+    var ovrPadX = cnum(p, 'boxPadX');
+    var tAlignSet = String(cv(p, 'boxTextAlign') || '');
+    var tAlign = tAlignSet ? (tAlignSet + '!important') : (p.align || 'left');
     var s = css({
       background: ovrBg ? paint(ovrBg, p.bg) : paint(p.bg),
-      padding: (ovrPadY > 0 ? ovrPadY : (p.padY || 0)) + 'px ' + (p.padX || 0) + 'px',
+      padding: (ovrPadY > 0 ? ovrPadY : (p.padY || 0)) + 'px ' +
+        (ovrPadX > 0 ? ovrPadX : (p.padX || 0)) + 'px',
       'border-radius': ovrRad ? ovrRad + 'px' : (p.radius ? p.radius + 'px' : ''),
-      'text-align': p.align || 'left'
+      'text-align': tAlign
     });
     var vis = visualCSS(b);
     if (vis) s += (s ? ';' : '') + vis;
@@ -3171,10 +3189,18 @@
   /* 渐变编辑器展开状态：按「块:字段」记住，属性面板重绘后不闪回 */
   var gradOpen = {};
   /* 这些字段是文字色 / 边框色，CSS 不接受渐变，不开渐变开关 */
-  var NO_GRAD_KEYS = { color: 1, btnColor: 1, boxBorderColor: 1, __text: 1,
-    boxTextColor: 1, boxLinkColor: 1, boxAccent: 1,
+  var NO_GRAD_KEYS = {
+    /* 这些属性最终落在 color / border-color / fill 上，CSS 不接受渐变，
+       干脆不显示渐变开关，免得开了没反应 */
+    btnColor: 1, navLinkColor: 1, navLinkHover: 1, footLinkColor: 1,
+    inputColor: 1, inputPhColor: 1, inputBorderColor: 1, lineColor: 1,
+    barColor: 1, skillColor: 1, skillTrack: 1, tlLineColor: 1, tlDotColor: 1,
+    linkBtnColor: 1, statAccent: 1, shapeFill: 1, objColor1: 1, objColor2: 1,
+    dmDarkText: 1, __text: 1, __hintColor: 1,
+    boxBorderColor: 1, boxLinkColor: 1, boxAccent: 1,
     boxThemeLightBg: 1, boxThemeLightText: 1, boxThemeLightAccent: 1, boxThemeLightLink: 1,
-    boxThemeDarkBg: 1, boxThemeDarkText: 1, boxThemeDarkAccent: 1, boxThemeDarkLink: 1 };
+    boxThemeDarkBg: 1, boxThemeDarkText: 1, boxThemeDarkAccent: 1, boxThemeDarkLink: 1
+  };
   function canGradient(k) { return !NO_GRAD_KEYS[k]; }
 
   /* ---------- 组件公共样式：编辑器画布与导出页面使用同一份 ---------- */
@@ -4062,6 +4088,14 @@
       /* ===== 通用增强属性：模块配色 / 整块链接 / 打印 ===== */
       // 模块文字色：用 !important 盖过组件写死的行内 color，但保留按钮 / 链接自身配色
       '.wr-mod-ink,.wr-mod-ink *:not(a):not(button){color:var(--wr-mod-ink)!important}',
+      /* 渐变文字：只作用在标题和段落上，卡片 / 徽章自己的底色不受影响 */
+      '.wr-indent p{text-indent:var(--wr-indent,0)}',
+      '.wr-grad-text h1,.wr-grad-text h2,.wr-grad-text h3,.wr-grad-text h4,.wr-grad-text h5,.wr-grad-text h6,' +
+        /* 卡片标题 / 列表项多用 b、strong，一并纳入；它们自带背景的情况极少 */
+        '.wr-grad-text b,.wr-grad-text strong,.wr-grad-text em,.wr-grad-text li,' +
+        '.wr-grad-text p,.wr-grad-text blockquote,.wr-grad-text figcaption{background-image:var(--wr-grad-ink)!important;' +
+        '-webkit-background-clip:text!important;background-clip:text!important;' +
+        '-webkit-text-fill-color:transparent!important;color:transparent!important}',
       // 模块链接色
       '.wr-mod-links a{color:var(--wr-mod-link)!important}',
       /* 导航栏内部还有一层自绘底色：模块选了主题样式后让它透出 section 的底色，
@@ -6021,9 +6055,9 @@
         inner = '<div class="wr-darkmode"' + (String(p.dmStyle) === 'button' ? ' is-button' : '') + '>' +
           (String(p.dmStyle) === 'button' ? dmBtn : dmToggle) + '</div>';
         // 深色配色写到 section 上，脚本按 data-* 读取，避免每个模块内联一份
-        W += ';--wr-dark-bg:' + safeCssColor(p.dmDarkBg, '#0f172a') +
+        W += ';--wr-dark-bg:' + (paint(p.dmDarkBg, '') || '#0f172a') +
           ';--wr-dark-text:' + safeCssColor(p.dmDarkText, '#e8eef9') +
-          ';--wr-dark-card:' + safeCssColor(p.dmDarkCard, '#1e293b');
+          ';--wr-dark-card:' + (paint(p.dmDarkCard, '') || '#1e293b');
         break;
       }
       case 'fontsizer': {
@@ -7638,6 +7672,13 @@
       ed.hidden = !willOpen;
       gradOpen[(selectedId || 'page') + ':' + toggle.getAttribute('data-grad-toggle')] = willOpen;
       toggle.setAttribute('aria-expanded', String(willOpen));
+      /* 点「渐变」就立刻生效：以当前纯色为起点生成一个渐变，
+         否则编辑器只是展开、画面没变化，会让人以为这个属性不支持渐变 */
+      if (willOpen) {
+        var txt = $('input.prop-input[data-key]', field);
+        var cur = txt ? String(txt.value || '').trim() : '';
+        if (!isGradient(cur)) applyGradientField(field);
+      }
       return true;
     }
     if (ed.hidden) return false;
@@ -8114,15 +8155,50 @@
   var COMMON_GROUPS = [
     { title: '链接与标识', open: true, keys: ['boxHref', 'linkTarget', 'anchorId', 'extraClass', 'boxHoverTip', 'boxAriaLabel'] },
     { title: '模块配色', open: true, keys: ['boxColorLock', 'boxBg', 'boxBgImage', 'boxBgSize', 'boxBgRepeat', 'boxTextColor', 'boxAccent', 'boxLinkColor', 'boxBorderColor', 'boxBorderWidth', 'boxBorderStyle', 'boxRadius'] },
-    { title: '尺寸与位置', open: false, keys: ['boxWidth', 'boxMaxWidth', 'boxMinHeight', 'boxHeight', 'boxPadY', 'boxMarginY', 'boxAlign', 'boxOverflow'] },
+    { title: '文字排版', open: true, keys: ['boxFont', 'boxFontSize', 'boxLineHeight', 'boxLetterSpacing', 'boxFontWeight', 'boxTextAlign', 'boxTextIndent', 'boxTextTransform', 'boxTextDeco', 'boxTextShadow'] },
+    { title: '尺寸与位置', open: false, keys: ['boxWidth', 'boxMaxWidth', 'boxMinHeight', 'boxHeight', 'boxPadY', 'boxPadX', 'boxMarginY', 'boxMarginX', 'boxAlign', 'boxOverflow'] },
     { title: '层叠 / 浮层', open: false, keys: ['layerMode', 'layerTarget', 'layerX', 'layerY', 'layerW', 'layerH', 'layerZ', 'layerRotate', 'layerPointer'] },
     { title: '边框与效果', open: false, keys: ['boxShadow', 'boxOpacity', 'boxHover', 'loopFx', 'boxFilter', 'boxBlend', 'boxBackdrop', 'boxRotate', 'boxScale'] },
-    { title: '文字排版', open: false, keys: ['boxFont', 'boxFontSize', 'boxLineHeight', 'boxLetterSpacing', 'boxFontWeight', 'boxTextTransform', 'boxTextDeco', 'boxTextShadow'] },
     { title: '进入动画', open: false, keys: ['animIn', 'animDur', 'animDelay', 'animEase', 'animDist', 'animOnce'] },
     { title: '显示与高级', open: false, keys: ['boxVisibility', 'boxPrintHide', 'boxCursor', 'boxPointer', 'boxCustomCSS'] }
   ];
-  var SIZE_KEYS = ['boxWidth', 'boxMaxWidth', 'boxMinHeight', 'boxHeight', 'boxMarginY', 'boxAlign', 'boxOverflow', 'colSpan', 'flowWidth'];
+  var SIZE_KEYS = ['boxWidth', 'boxMaxWidth', 'boxMinHeight', 'boxHeight', 'boxPadY', 'boxPadX', 'boxMarginY', 'boxMarginX', 'boxAlign', 'boxOverflow', 'colSpan', 'flowWidth'];
   var commonOpen = {}; // 记住折叠状态，避免画布重绘后面板跳回默认
+  /* 快捷排版：一次改一组值，省得逐个拖滑块 */
+  var TYPO_PRESETS = {
+    compact: { boxFontSize: 14, boxLineHeight: 132, boxLetterSpacing: 0, boxFontWeight: '', boxPadY: 24, boxPadX: 20 },
+    normal: { boxFontSize: 16, boxLineHeight: 162, boxLetterSpacing: 0, boxFontWeight: '', boxPadY: 48, boxPadX: 28 },
+    loose: { boxFontSize: 16, boxLineHeight: 190, boxLetterSpacing: 0.3, boxFontWeight: '', boxPadY: 72, boxPadX: 36 },
+    display: { boxFontSize: 20, boxLineHeight: 138, boxLetterSpacing: -0.4, boxFontWeight: '700', boxPadY: 56, boxPadX: 28 }
+  };
+  var TYPO_KEYS = ['boxFontSize', 'boxLineHeight', 'boxLetterSpacing', 'boxFontWeight', 'boxTextAlign', 'boxTextIndent', 'boxPadX', 'boxPadY'];
+  var WIDTH_PRESETS = {
+    full: { boxWidth: 100, boxMaxWidth: 0, boxMarginX: 0, boxAlign: 'left' },
+    contained: { boxWidth: 100, boxMaxWidth: 1120, boxMarginX: 0, boxAlign: 'center' },
+    narrow: { boxWidth: 100, boxMaxWidth: 720, boxMarginX: 0, boxAlign: 'center' }
+  };
+  function applyWidthPreset(k) {
+    var b = getBlock(selectedId);
+    if (!b || !WIDTH_PRESETS[k]) return;
+    var map = WIDTH_PRESETS[k];
+    Object.keys(map).forEach(function (x) { b.p[x] = map[x]; });
+    pushHistory(); renderAll();
+    toast('已切换为' + ({ full: '通栏', contained: '限宽居中（1120px）', narrow: '窄栏（720px）' })[k]);
+  }
+  function applyTypoPreset(k) {
+    var b = getBlock(selectedId);
+    if (!b) return;
+    if (k === 'reset') {
+      TYPO_KEYS.forEach(function (x) { delete b.p[x]; });
+      pushHistory(); renderAll(); toast('排版已恢复默认');
+      return;
+    }
+    var map = TYPO_PRESETS[k];
+    if (!map) return;
+    Object.keys(map).forEach(function (x) { b.p[x] = map[x]; });
+    pushHistory(); renderAll();
+    toast('已套用「' + ({ compact: '紧凑', normal: '标准', loose: '宽松', display: '大标题' })[k] + '」排版');
+  }
   function commonSettingsHTML(b, parentLayout) {
     var html = '<div class="prop-group"><h3>通用设置 · 每个模块都有</h3>' +
       '<p class="common-note">对全部组件都生效。也可以直接拖动画布里模块右下角的蓝色手柄调整大小。</p>';
@@ -8139,6 +8215,16 @@
       var isOpen = commonOpen[g.title] == null ? g.open : commonOpen[g.title];
       html += '<details class="common-sec" data-csec="' + esc(g.title) + '"' + (isOpen ? ' open' : '') +
         '><summary>' + g.title + '</summary><div class="common-fields">' +
+        (g.title === '尺寸与位置' ? '<div class="typo-presets">' +
+          '<button type="button" data-pact="width" data-k="full">通栏</button>' +
+          '<button type="button" data-pact="width" data-k="contained">限宽居中</button>' +
+          '<button type="button" data-pact="width" data-k="narrow">窄栏</button></div>' : '') +
+        (g.title === '文字排版' ? '<div class="typo-presets">' +
+          '<button type="button" data-pact="typo" data-k="compact">紧凑</button>' +
+          '<button type="button" data-pact="typo" data-k="normal">标准</button>' +
+          '<button type="button" data-pact="typo" data-k="loose">宽松</button>' +
+          '<button type="button" data-pact="typo" data-k="display">大标题</button>' +
+          '<button type="button" data-pact="typo" data-k="reset" class="is-reset">恢复</button></div>' : '') +
         keys.map(function (k) { return fieldHTML(F[k], cv(b.p, k)); }).join('') +
         (g.title === '尺寸与位置' ? '<button type="button" data-pact="resetsize" class="common-reset">↺ 恢复默认尺寸</button>' : '') +
         (g.title === '进入动画' ? '<button type="button" data-pact="playanim" class="common-reset">▶ 在画布里试播</button>' : '') +
@@ -11858,6 +11944,10 @@
             pushHistory(); renderAll();
             toast(a === 'rowify' ? '子模块已排成一行' : (a === 'flowify' ? '已改为自动横排' : '已改为纵向堆叠'));
           }
+        } else if (a === 'typo') {
+          applyTypoPreset(act.getAttribute('data-k'));
+        } else if (a === 'width') {
+          applyWidthPreset(act.getAttribute('data-k'));
         } else if (a === 'resetsize') {
           var rb = getBlock(selectedId);
           if (rb) {
