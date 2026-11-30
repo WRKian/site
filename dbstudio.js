@@ -418,6 +418,12 @@
     '.wrdb-export-b{flex:1;min-width:220px}',
     '.wrdb-export-b b{display:block;font-size:12.5px}',
     '.wrdb-export-b span{display:block;margin-top:3px;font-size:10.5px;color:var(--ui-faint);line-height:1.6}',
+    '.wrdb-danger{padding:13px 15px;border:1px dashed rgba(255,138,117,.34);',
+    'border-radius:11px;background:rgba(255,138,117,.055);margin-top:12px}',
+    '.wrdb-danger-h{font-size:12.5px;font-weight:600;color:#ffb3a5}',
+    '.wrdb-danger-b{margin-top:5px;font-size:11px;color:var(--ui-faint);line-height:1.75}',
+    '.wrdb-danger-b b{color:#ffb3a5;font-weight:600}',
+    '.wrdb-danger-a{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}',
 
     /* 数据表 */
     '.wrdb-rowbar{display:flex;align-items:center;gap:8px;margin-bottom:12px;flex-wrap:wrap}',
@@ -861,6 +867,17 @@
       '和导出的网页放在一台服务器上，数据就完全归你自己。</span></div>' +
       '<button class="wrdb-btn" data-act="exportdb">⤓ 下载 .zip</button>' +
       '</div>' +
+      (S.tables.length ?
+        '<div class="wrdb-danger">' +
+        '<div class="wrdb-danger-h">⚠ 删库</div>' +
+        '<div class="wrdb-danger-b">会删掉「<b>' + esc(S.pname || '当前项目') + '</b>」的全部 <b>' +
+        S.tables.length + ' 张表</b>和 <b>' + nfmt(rows) + ' 行数据</b>，接口密钥一起作废，不能撤销。' +
+        '已经插进页面的数据组件不会消失，只是读不到数据了。' +
+        '只想清内容、留住表结构，用「清空数据」。</div>' +
+        '<div class="wrdb-danger-a">' +
+        '<button class="wrdb-btn sm" data-act="cleardata">清空数据（保留表）</button>' +
+        '<button class="wrdb-btn sm danger" data-act="dropdb">删除整个数据库</button>' +
+        '</div></div>' : '') +
       '</div>';
   }
 
@@ -1163,6 +1180,8 @@
     if (a === 'addfield') { S.addOpen = !S.addOpen; return render(); }
     if (a === 'commitfield') return addField();
     if (a === 'drop') return dropTable();
+    if (a === 'cleardata') return clearData();
+    if (a === 'dropdb') return dropDatabase();
     if (a === 'genkey') return saveApi(true);
     if (a === 'resetkey') {
       if (window.confirm('重置密钥？旧密钥会立刻失效，已经用它的页面要改成新密钥。')) saveApi(true);
@@ -1333,6 +1352,44 @@
       if (!d.ok) { S.err = d.msg || '删除失败'; return render(); }
       toast('✓ 已删除 ' + name);
       S.table = ''; S.view = 'home'; S.info = null; S.cfg = null; S.rows = null;
+      return loadOverview().then(function () { render(); });
+    });
+  }
+
+  /* 清空数据：表结构和密钥都留着，只把行删掉 */
+  function clearData() {
+    var rows = 0;
+    S.tables.forEach(function (t) { rows += Math.max(0, t.rows || 0); });
+    var typed = window.prompt('清空「' + (S.pname || '当前项目') + '」全部 ' + S.tables.length +
+      ' 张表里的数据（共 ' + rows + ' 行）。\n表结构和接口密钥都会保留，但数据删掉不能撤销。\n\n请输入「清空」确认：', '');
+    if (typed == null) return;
+    if (typed.trim() !== '清空') { toast('没输入「清空」，已取消', true); return; }
+    api('/clear-data', { method: 'POST', body: { phrase: '清空' } }).then(function (d) {
+      if (!d.ok) { toast(d.msg || '清空失败', true); return; }
+      toast('✓ 已清空 ' + (d.count || 0) + ' 张表的数据');
+      S.rows = null; S.newRow = false; S.editKey = null;
+      return loadOverview().then(function () { render(); });
+    });
+  }
+
+  /* 删库：本项目所有表连结构一起删，页面里的组件保留但读不到数据 */
+  function dropDatabase() {
+    var name = String(S.pname || '').trim();
+    if (!name) { toast('项目信息还没读到，稍后再试', true); return; }
+    var rows = 0;
+    S.tables.forEach(function (t) { rows += Math.max(0, t.rows || 0); });
+    var typed = window.prompt('删库：删除「' + name + '」的全部 ' + S.tables.length + ' 张表、' +
+      rows + ' 行数据，接口密钥全部作废，不能撤销。\n\n请输入项目名确认：', '');
+    if (typed == null) return;
+    if (typed.trim() !== name) { toast('项目名不一致，已取消', true); return; }
+    if (!window.confirm('最后确认：立刻删掉「' + name + '」的整个数据库？\n删完只能重新建表，或者用之前导出的后端包恢复。')) return;
+    api('/drop-database', { method: 'POST', body: { confirm: name, phrase: '删库' } }).then(function (d) {
+      if (!d.ok) { S.err = d.msg || '删库失败'; return render(); }
+      var bad = (d.failed || []).length;
+      toast(bad ? '⚠ 删掉 ' + (d.count || 0) + ' 张，' + bad + ' 张没删掉' : '✓ 已删库，' + (d.count || 0) + ' 张表没了',
+        !!bad);
+      S.table = ''; S.view = 'home'; S.info = null; S.cfg = null; S.rows = null;
+      S.err = ''; S.newRow = false; S.editKey = null;
       return loadOverview().then(function () { render(); });
     });
   }

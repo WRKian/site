@@ -230,8 +230,9 @@ pre i{color:#f0b36b;font-style:normal}
     <a href="#api-error" class="sub">错误码</a>
     <a href="#front">3 · 接到页面上</a>
     <a href="#export">4 · 导出独立后端</a>
-    <a href="#faq">5 · 常见问题</a>
-    <a href="#cheat">6 · 速查表</a>
+    <a href="#reset">5 · 删库与重置</a>
+    <a href="#faq">6 · 常见问题</a>
+    <a href="#cheat">7 · 速查表</a>
     <div class="toc-foot">数据只属于你的项目<br>换个项目就是另一套表</div>
   </aside>
 
@@ -452,8 +453,46 @@ fetch('https://你的域名/p/p_a1b2c3/api/data/guestbook?key=KEY', {
     </section>
 
     <!-- 5 -->
+    <section class="card" id="reset">
+      <h2><span class="num">5</span>删库与重置</h2>
+      <p class="lead">项目总览最下面有一块红色的「⚠ 删库」。要不要保留表结构，决定了该用哪一个。</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th></th><th>清空数据</th><th>删除整个数据库</th></tr></thead>
+          <tbody>
+            <tr><td>删什么</td><td>所有表里的行</td><td>所有表、表结构和接口配置</td></tr>
+            <tr><td>留下什么</td><td>表、字段、默认值、密钥、读写开关</td><td>什么都不留，回到没建过库的状态</td></tr>
+            <tr><td>接口还能用吗</td><td>能，返回空列表</td><td>不能，密钥一起作废</td></tr>
+            <tr><td>怎么确认</td><td>输入「清空」</td><td>输入项目名，再点一次确认</td></tr>
+            <tr><td>什么时候用</td><td>清掉测试数据、正式上线前</td><td>项目不要了，或想推倒重来</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>删库不会动这些</h3>
+      <ul>
+        <li><b>页面本身</b>：已经插进画布的数据列表 / 数据表单还在，只是取不到数据，会显示空列表或示例内容。</li>
+        <li><b>以前导出的后端包</b>：下载下来的 zip 是独立副本，删库不影响它。要恢复就按包里的 README 部署，再把页面接口地址指过去。</li>
+        <li><b>别的项目</b>：物理表带项目前缀，删库只删自己这一个项目。</li>
+        <li><b>站长的整站数据库</b>：两套完全隔离，这里删不到那边；反过来站长后台也看不到你的项目表。</li>
+      </ul>
+
+      <h3>删之前先备份</h3>
+      <p>最省事的备份就是「⤓ 导出后端」：一次拿到表结构、现有数据和密钥。恢复时把包解开跑起来，或者照着 <code>schema.json</code> 的字段在本站重建。</p>
+
+      <div class="note warn"><b>删库不可撤销</b><span>没有回收站。表一删，里面的数据、密钥、接口地址全部消失，只能重新建表、重新生成密钥，并把页面里数据组件的地址和密钥换掉。</span></div>
+
+      <h3>删库之后怎么重来</h3>
+      <ol class="steps">
+        <li><b>重新建表</b><p>回项目总览，用模板一键建，或者「＋ 新建数据表」按原来的字段填。</p></li>
+        <li><b>重新生成密钥</b><p>新表默认没开接口。进「数据接口」点「生成密钥」，再把页面里组件的地址和密钥换成新的。</p></li>
+        <li><b>补数据</b><p>在表数据页手工录；以前导出过的 <code>data.json</code> 里的内容可以照着重录。</p></li>
+      </ol>
+    </section>
+
+    <!-- 6 -->
     <section class="card" id="faq">
-      <h2><span class="num">5</span>常见问题</h2>
+      <h2><span class="num">6</span>常见问题</h2>
 
       <details class="faq"><summary>以前在「⚙ 数据」里建的表去哪了？</summary>
         <p>那些表建在整站数据库里，现在项目面板只显示本项目自己的表，所以看不到了。但页面里已经填好的 <code>/api/data/表名</code> 接口仍然能用。想迁进项目：在站长后台 <code>/admin/db</code> 看一下字段，在项目里按同样字段新建一张，把数据补进去。</p>
@@ -494,7 +533,7 @@ fetch('https://你的域名/p/p_a1b2c3/api/data/guestbook?key=KEY', {
 
     <!-- 6 -->
     <section class="card" id="cheat">
-      <h2><span class="num">6</span>速查表</h2>
+      <h2><span class="num">7</span>速查表</h2>
       <div class="kv">
         <div>读取</div><div><code>GET /p/&lt;项目id&gt;/api/data/&lt;表名&gt;?key=&amp;limit=&amp;offset=&amp;order=&amp;dir=</code></div>
         <div>写入</div><div><code>POST /p/&lt;项目id&gt;/api/data/&lt;表名&gt;?key=</code> · JSON body</div>

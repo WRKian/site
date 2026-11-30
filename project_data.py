@@ -471,6 +471,52 @@ def init(app, db, Project, ok, fail, body, now_ms, q, short_err, rate_ok, db_tok
         _drop_meta(pid, name)
         return _ok(table=name, dropped=True)
 
+    # ---------------- 管理：清空数据（保留表结构） ----------------
+    @app.route("/p/<pid>/api/db/clear-data", methods=["POST"])
+    def pdb_clear_data(pid):
+        proj = _guard(pid)
+        if not isinstance(proj, _Project):
+            return proj
+        if request.headers.get("X-DB-Token") != _db_token():
+            return _fail("页面已过期，请刷新后重试", 419)
+        data = _body()
+        if str(data.get("phrase") or "").strip() != "清空":
+            return _fail("请输入「清空」两个字确认", 400)
+        cleared = []
+        for m in _meta(pid):
+            try:
+                with _db.engine.begin() as conn:
+                    conn.execute(sa_text("DELETE FROM " + _q(m["tbl"])))
+            except Exception as err:
+                return _fail("清空「%s」失败：%s" % (m["name"], _short_err(err)), 500)
+            cleared.append(m["name"])
+        return _ok(cleared=cleared, count=len(cleared))
+
+    # ---------------- 管理：删库（本项目所有表一起删） ----------------
+    @app.route("/p/<pid>/api/db/drop-database", methods=["POST"])
+    def pdb_drop_db(pid):
+        proj = _guard(pid)
+        if not isinstance(proj, _Project):
+            return proj
+        if request.headers.get("X-DB-Token") != _db_token():
+            return _fail("页面已过期，请刷新后重试", 419)
+        data = _body()
+        if str(data.get("phrase") or "").strip() != "删库":
+            return _fail("请输入「删库」两个字确认", 400)
+        if str(data.get("confirm") or "").strip() != str(proj.name or "").strip():
+            return _fail("项目名不一致，已取消", 400)
+        dropped, failed = [], []
+        for m in _meta(pid):
+            try:
+                with _db.engine.begin() as conn:
+                    conn.execute(sa_text("DROP TABLE IF EXISTS " + _q(m["tbl"])))
+                _drop_meta(pid, m["name"])
+                dropped.append(m["name"])
+            except Exception as err:
+                failed.append({"table": m["name"], "msg": _short_err(err)})
+        return _ok(dropped=dropped, failed=failed, count=len(dropped),
+                   project=proj.name, cleared=not failed)
+
     # ---------------- 管理：读表结构 ----------------
     @app.route("/p/<pid>/api/db/structure/<name>")
     def pdb_structure(pid, name):
