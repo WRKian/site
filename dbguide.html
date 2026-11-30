@@ -1,0 +1,534 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>数据库使用教程 · 建站工坊</title>
+<meta name="description" content="建站工坊项目数据库：建表、字段类型、数据接口、页面接入、导出独立后端的完整教程。">
+<link rel="icon" href="favicon.ico?v=20261125g" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=20261125g">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=20261125g">
+<style>
+:root{
+  --ink:#0f172a; --sub:#5b6b82; --line:#e6ecf4; --bg:#f7f9fc; --white:#fff;
+  --brand:#2563eb; --brand-d:#1d4ed8; --brand-soft:#eaf1ff;
+  --code-bg:#0d1524; --code-ink:#a8d8ff; --ok:#0f9d63; --warn:#b45309; --danger:#c2410c;
+  --radius:14px; --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.75;
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  -webkit-font-smoothing:antialiased;overflow-x:hidden}
+a{color:var(--brand);text-decoration:none}
+a:hover{text-decoration:underline}
+code{font-family:var(--mono);font-size:.9em;background:#eef3fb;color:#1e3a8a;
+  padding:1px 6px;border-radius:5px;word-break:break-word}
+h1,h2,h3{letter-spacing:-.02em;line-height:1.35}
+h2{font-size:24px;margin:0 0 6px}
+h3{font-size:17px;margin:26px 0 8px}
+p{margin:10px 0}
+ul,ol{margin:10px 0;padding-left:22px}
+li{margin:5px 0}
+hr{border:0;border-top:1px solid var(--line);margin:34px 0}
+
+/* 顶栏 */
+.nav{position:sticky;top:0;z-index:30;background:rgba(255,255,255,.9);
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.nav-in{max-width:1120px;margin:0 auto;padding:0 22px;height:62px;display:flex;align-items:center;gap:18px}
+.logo{display:flex;align-items:center;gap:9px;font-weight:800;font-size:16px;color:var(--ink);text-decoration:none}
+.logo img{width:30px;height:30px;border-radius:8px;display:block}
+.logo small{display:block;font-size:9.5px;font-weight:600;color:var(--sub);letter-spacing:.06em}
+.nav-sp{flex:1}
+.nav a.link{color:#475569;font-size:13.5px;font-weight:600;text-decoration:none;padding:6px 4px}
+.nav a.link:hover{color:var(--brand)}
+.btn{display:inline-flex;align-items:center;justify-content:center;height:34px;padding:0 14px;
+  border-radius:9px;border:1px solid var(--line);background:#fff;color:#334155;
+  font-size:13px;font-weight:600;text-decoration:none;cursor:pointer;white-space:nowrap;transition:.18s}
+.btn:hover{border-color:#c7d7f0;text-decoration:none}
+.btn.primary{background:var(--brand);border-color:var(--brand);color:#fff}
+.btn.primary:hover{background:var(--brand-d);border-color:var(--brand-d)}
+
+/* Hero */
+.hero{padding:44px 0 26px;background:
+  radial-gradient(900px 260px at 12% -10%,rgba(37,99,235,.10),transparent 70%),
+  radial-gradient(700px 240px at 88% 0%,rgba(124,58,237,.09),transparent 72%)}
+.wrap{max-width:1120px;margin:0 auto;padding:0 22px}
+.pill{display:inline-flex;align-items:center;gap:7px;padding:4px 11px;border-radius:999px;
+  background:#fff;border:1px solid var(--line);font-size:12px;color:var(--sub);font-weight:600}
+.pill i{width:6px;height:6px;border-radius:50%;background:var(--ok);display:block}
+.hero h1{font-size:36px;margin:14px 0 10px}
+.hero h1 em{font-style:normal;background:linear-gradient(100deg,#2563eb,#7c3aed);
+  -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.hero p{max-width:700px;color:var(--sub);margin:0}
+.hero-meta{margin-top:16px;display:flex;gap:10px;flex-wrap:wrap}
+.chip{font-size:12px;color:#334155;background:#fff;border:1px solid var(--line);
+  border-radius:999px;padding:4px 11px;text-decoration:none}
+.chip:hover{border-color:#c7d7f0;text-decoration:none}
+
+/* 布局 */
+.layout{display:grid;grid-template-columns:236px minmax(0,1fr);gap:40px;
+  max-width:1120px;margin:0 auto;padding:26px 22px 70px;align-items:start}
+.toc{position:sticky;top:82px;border:1px solid var(--line);background:#fff;
+  border-radius:var(--radius);padding:14px 12px;box-shadow:0 6px 22px rgba(20,40,80,.05)}
+.toc b{display:block;font-size:11px;letter-spacing:.08em;color:#94a3b8;padding:0 8px 8px}
+.toc a{display:block;padding:6px 9px;border-radius:7px;font-size:13px;color:#475569;
+  text-decoration:none;line-height:1.5}
+.toc a:hover{background:var(--brand-soft);color:var(--brand-d);text-decoration:none}
+.toc a.sub{padding-left:20px;font-size:12.5px;color:#64748b}
+.toc .toc-foot{margin-top:10px;padding:10px 8px 2px;border-top:1px solid var(--line);
+  font-size:11.5px;color:#94a3b8;line-height:1.7}
+
+.content{min-width:0}
+.card{min-width:0;background:#fff;border:1px solid var(--line);border-radius:var(--radius);
+  padding:26px 28px;margin-bottom:20px;box-shadow:0 8px 26px rgba(20,40,80,.05);scroll-margin-top:82px}
+.card h2 .num{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:9px;
+  background:var(--brand-soft);color:var(--brand-d);font-size:13px;margin-right:9px;vertical-align:2px}
+.lead{color:var(--sub);margin:4px 0 4px}
+
+/* 表格 */
+table{width:100%;border-collapse:collapse;margin:12px 0 4px;font-size:13.5px}
+th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{background:#f8fafd;color:#475569;font-size:12px;font-weight:700;white-space:nowrap}
+tbody tr:hover td{background:#fbfdff}
+td code{white-space:nowrap}
+.table-wrap{overflow-x:auto;max-width:100%;border:1px solid var(--line);border-radius:10px}
+.table-wrap table{margin:0}
+.table-wrap th:first-child,.table-wrap td:first-child{padding-left:14px}
+
+/* 代码 */
+pre{margin:12px 0;padding:14px 16px;border-radius:11px;background:var(--code-bg);color:var(--code-ink);
+  font-family:var(--mono);font-size:12.5px;line-height:1.8;overflow:auto;white-space:pre}
+pre b{color:#7fe3b0;font-weight:400}
+pre i{color:#f0b36b;font-style:normal}
+
+/* 提示块 */
+.note{display:flex;gap:11px;padding:12px 14px;border-radius:10px;font-size:13.5px;
+  border:1px solid #dbe7fb;background:#f4f8ff;color:#1e3a8a;margin:14px 0}
+.note.warn{border-color:#fde3c3;background:#fff9ef;color:#8a4b09}
+.note.ok{border-color:#c9f0dc;background:#f1fbf6;color:#0b6b45}
+.note b{flex:0 0 auto}
+.note span{min-width:0}
+
+/* 步骤 */
+.steps{counter-reset:s;margin:6px 0 0;padding:0;list-style:none}
+.steps>li{position:relative;padding:0 0 20px 44px;counter-increment:s}
+.steps>li:before{content:counter(s);position:absolute;left:0;top:0;width:28px;height:28px;
+  border-radius:9px;display:grid;place-items:center;background:var(--brand);color:#fff;
+  font-size:13px;font-weight:700}
+.steps>li:after{content:"";position:absolute;left:13.5px;top:32px;bottom:2px;width:1px;background:#dbe7fb}
+.steps>li:last-child{padding-bottom:0}
+.steps>li:last-child:after{display:none}
+.steps b{display:block;font-size:14.5px;margin-bottom:2px}
+.steps p{margin:2px 0;color:var(--sub);font-size:13.5px}
+
+/* 小卡片网格 */
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0}
+.mini{border:1px solid var(--line);border-radius:11px;padding:13px 14px;background:#fcfdff}
+.mini b{display:block;font-size:13px;margin-bottom:3px}
+.mini span{font-size:12.5px;color:var(--sub);line-height:1.65}
+
+/* 速查 */
+.kv{display:grid;grid-template-columns:150px minmax(0,1fr);gap:0;border:1px solid var(--line);
+  border-radius:11px;overflow:hidden;margin:12px 0;font-size:13.5px}
+.kv div{padding:9px 12px;border-bottom:1px solid var(--line)}
+.kv div:nth-child(odd){background:#f8fafd;color:#475569;font-weight:600;font-size:12.5px}
+.kv div:nth-last-child(-n+2){border-bottom:0}
+
+.faq{border:1px solid var(--line);border-radius:11px;padding:0 14px;margin:10px 0;background:#fff}
+.faq summary{cursor:pointer;padding:12px 0;font-weight:700;font-size:14px;list-style:none}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary:before{content:"＋";color:var(--brand);margin-right:8px;font-weight:700}
+.faq[open] summary:before{content:"－"}
+.faq p{margin:0 0 13px;color:#42536b;font-size:13.5px}
+
+.foot{max-width:1120px;margin:0 auto;padding:0 22px 50px;color:#94a3b8;font-size:12.5px}
+.foot a{color:#64748b}
+
+@media(max-width:920px){
+  .layout{grid-template-columns:minmax(0,1fr);gap:18px;padding-top:18px}
+  .toc{position:static;display:flex;flex-wrap:wrap;gap:4px;padding:10px}
+  .toc b{width:100%;padding-bottom:4px}
+  .toc a{padding:5px 9px;background:#f6f9fe;font-size:12px}
+  .toc a.sub{display:none}
+  .toc .toc-foot{display:none}
+  .hero h1{font-size:28px}
+  .card{padding:20px 18px}
+  .grid2{grid-template-columns:1fr}
+  .kv{grid-template-columns:1fr}
+  .kv div:nth-child(odd){border-bottom:0;padding-bottom:0}
+  .kv div:nth-child(even){padding-top:2px}
+}
+/* 窄屏：导航只留 logo + 主按钮，避免把页面撑宽 */
+@media(max-width:760px){
+  .nav-in{height:56px;gap:10px;padding:0 14px}
+  .nav-in a.link{display:none}
+  .logo{font-size:15px;gap:7px}
+  .logo img{width:26px;height:26px}
+  .logo small{display:none}
+  .btn{height:32px;padding:0 12px;font-size:12.5px}
+  .wrap{padding:0 16px}
+  .hero{padding:28px 0 16px}
+  .hero h1{font-size:27px;word-break:break-word}
+  .hero p{font-size:14px}
+  .layout{padding:14px 16px 46px}
+  .card{padding:18px 14px;border-radius:12px;scroll-margin-top:70px}
+  h2{font-size:21px}
+  h3{font-size:16px;margin-top:22px}
+  table{font-size:12.5px}
+  th,td{padding:8px 9px}
+  /* 手机下第一列容易被挤成竖排，给个下限 */
+  .table-wrap th:first-child,.table-wrap td:first-child{width:54px;min-width:54px;white-space:nowrap}
+  .table-wrap th,.table-wrap td{font-size:12px;padding:7px 8px}
+  pre{font-size:11.5px;padding:11px 12px}
+  .steps>li{padding-left:38px}
+  .kv div{padding:8px 10px}
+  .faq summary{font-size:13.5px}
+}
+</style>
+</head>
+<body>
+
+<header class="nav">
+  <div class="nav-in">
+    <a class="logo" href="index.html">
+      <img src="logo-mark.svg?v=20261125g" alt="">
+      <span>建站工坊<small>WEBFORGE STUDIO</small></span>
+    </a>
+    <span class="nav-sp"></span>
+    <a class="link" href="index.html">首页</a>
+    <a class="link" href="index.html#projects">我的项目</a>
+    <a class="link" href="editor.html">编辑器</a>
+    <a class="btn primary" href="editor.html">打开编辑器</a>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrap">
+    <span class="pill"><i></i> 适用版本 v20261130b</span>
+    <h1>给你的网站，<em>配一个自己的数据库</em></h1>
+    <p>不用写后端、不用买服务器：在编辑器里建表、生成密钥，页面就能直接读写数据。想彻底独立时，一键把整套后端打包带走。</p>
+    <div class="hero-meta">
+      <a class="chip" href="#start">五分钟上手</a>
+      <a class="chip" href="#api">接口文档</a>
+      <a class="chip" href="#export">导出后端</a>
+      <a class="chip" href="#faq">常见问题</a>
+      <a class="chip" href="#cheat">速查表</a>
+    </div>
+  </div>
+</section>
+
+<div class="layout">
+  <aside class="toc">
+    <b>目录</b>
+    <a href="#concept">0 · 先分清两套数据</a>
+    <a href="#start">1 · 五分钟上手</a>
+    <a href="#design" class="sub">字段怎么设计</a>
+    <a href="#api">2 · 数据接口</a>
+    <a href="#api-get" class="sub">读取参数</a>
+    <a href="#api-post" class="sub">写入数据</a>
+    <a href="#api-error" class="sub">错误码</a>
+    <a href="#front">3 · 接到页面上</a>
+    <a href="#export">4 · 导出独立后端</a>
+    <a href="#faq">5 · 常见问题</a>
+    <a href="#cheat">6 · 速查表</a>
+    <div class="toc-foot">数据只属于你的项目<br>换个项目就是另一套表</div>
+  </aside>
+
+  <main class="content">
+
+    <!-- 0 -->
+    <section class="card" id="concept">
+      <h2><span class="num">0</span>先分清两套数据</h2>
+      <p class="lead">站里有两个地方能建表，用途完全不同。给网站做功能，用第一个。</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th></th><th>⚙ 数据（项目数据）</th><th>⚙ 数据库管理（站长工具）</th></tr></thead>
+          <tbody>
+            <tr><td>在哪</td><td>编辑器顶栏「⚙ 数据」<br>首页「我的项目」卡片</td><td>头像菜单 →「⚙ 数据库管理」<br><code>/admin/db</code></td></tr>
+            <tr><td>管什么</td><td>你这一个项目的数据：文章、留言、报名、商品</td><td>建站平台自己的库：用户、项目、模板、留言</td></tr>
+            <tr><td>谁能用</td><td>项目所有者，普通账号就行</td><td>只有站长</td></tr>
+            <tr><td>接口</td><td><code>/p/项目id/api/data/表名</code></td><td><code>/api/data/表名</code></td></tr>
+            <tr><td>会导出吗</td><td>会，整套表和数据都能带走</td><td>不会，属于平台</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="note"><b>一句话</b><span>给「你做出来的网站」存数据，一律用「⚙ 数据」。站长工具是修平台本身用的，平时不用碰。</span></div>
+    </section>
+
+    <!-- 1 -->
+    <section class="card" id="start">
+      <h2><span class="num">1</span>五分钟上手</h2>
+      <p class="lead">从零到页面上真的读出数据，一共五步。</p>
+
+      <ol class="steps">
+        <li>
+          <b>把页面存成项目</b>
+          <p>编辑器顶栏点「💾 存到项目」，起个名字。数据是挂在项目上的，没有项目就没有地方放表。</p>
+          <p>已经存过就直接打开项目：首页「我的项目」→ 卡片上的「⚙ 数据」。</p>
+        </li>
+        <li>
+          <b>建表：用模板，或者自己填</b>
+          <p>打开「⚙ 数据」→ 项目总览。左边是「一键建站数据」：博客、作品集、留言板、商品橱窗、活动报名，点一下就把表、字段、样例数据、接口密钥全部建好。</p>
+          <p>也可以点左下角「＋ 新建数据表」：填表名和字段，下面会实时显示建表语句。没指定主键时会自动补一个自增 <code>id</code>。</p>
+        </li>
+        <li>
+          <b>生成接口密钥</b>
+          <p>建完会自动跳到「数据接口」标签，点「生成密钥」。这时会得到两样东西：</p>
+          <pre>接口地址  https://你的域名/p/p_a1b2c3/api/data/article
+密钥      6OcAd2zewNVOzi0T1cUz8nynZaUY5BxE</pre>
+          <p>密钥相当于这张表的密码：拿到它就能读写，没它一律 401。</p>
+        </li>
+        <li>
+          <b>把组件插到页面</b>
+          <p>还在「数据接口」页，点「＋ 数据列表」或「＋ 数据表单」，组件会插到页面末尾，接口地址、密钥、字段都自动填好。</p>
+          <p>然后去右侧属性面板调标题、版式（卡片 / 列表 / 表格）、显示哪几列、读几条。</p>
+        </li>
+        <li>
+          <b>录一条数据，刷新看效果</b>
+          <p>回到「数据」标签，点「＋ 新增一行」，填完保存。页面上的列表会立刻读到它。</p>
+          <p>最后「导出 HTML」，导出的页面同样会去请求这个接口，不是死的示例数据。</p>
+        </li>
+      </ol>
+
+      <h3 id="design">字段怎么设计</h3>
+      <p>先想清楚「一条记录有哪些信息」，一个信息一个字段，不要把多个值塞进一个字段。</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>类型</th><th>适合存</th><th>例子</th><th>表单控件</th></tr></thead>
+          <tbody>
+            <tr><td><code>text</code></td><td>文字，长短都行</td><td>标题、摘要、正文、链接、图片地址</td><td>单行输入 / 多行文本</td></tr>
+            <tr><td><code>integer</code></td><td>整数</td><td>库存、人数、年份</td><td>数字</td></tr>
+            <tr><td><code>real</code></td><td>小数</td><td>价格、评分</td><td>数字（可带小数）</td></tr>
+            <tr><td><code>numeric</code></td><td>精确小数</td><td>金额，不能有浮点误差</td><td>数字</td></tr>
+            <tr><td><code>boolean</code></td><td>真 / 假</td><td>是否上架、是否推荐</td><td>勾选</td></tr>
+            <tr><td><code>datetime</code></td><td>日期 + 时间</td><td>2026-03-18 10:30:00</td><td>日期时间</td></tr>
+            <tr><td><code>date</code></td><td>只有日期</td><td>2026-03-18</td><td>日期</td></tr>
+            <tr><td><code>blob</code></td><td>二进制，很少用</td><td>图片本体（更推荐存图片地址）</td><td>—</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="grid2">
+        <div class="mini"><b>命名规则</b><span>表名：小写字母开头，2–41 位，只能字母、数字、下划线。字段名同理，1–41 位。中文名放在组件标签里，字段本身用英文。</span></div>
+        <div class="mini"><b>默认值</b><span>时间字段填 <code>CURRENT_TIMESTAMP</code>，新增时自动写当前时间；数字直接填 <code>0</code>；文字不用加引号。</span></div>
+        <div class="mini"><b>非空</b><span>标题、姓名、留言内容这类必须有值的字段勾上「非空」。勾了以后接口写入空值会失败，能挡住脏数据。</span></div>
+        <div class="mini"><b>主键</b><span>一张表只能有一个主键。不选就自动加自增 <code>id</code>，排序、编辑、删除都靠它，建议保持默认。</span></div>
+      </div>
+
+      <div class="note warn"><b>注意</b><span>表建好以后再加字段没问题（结构页「＋ 添加字段」），但改字段类型、改名字目前不支持。设计时把类型想清楚，实在要改就新建一张表把数据搬过去。</span></div>
+    </section>
+
+    <!-- 2 -->
+    <section class="card" id="api">
+      <h2><span class="num">2</span>数据接口</h2>
+      <p class="lead">每个项目的每张表都有一个独立地址，格式固定：</p>
+      <pre>https://你的域名<b>/p/&lt;项目id&gt;/api/data/&lt;表名&gt;</b>?key=&lt;密钥&gt;</pre>
+      <p>项目 id 和表名都能在「数据接口」页直接复制，不用手打。接口开了 CORS，页面放在别的域名、别的主机上也能调。</p>
+
+      <h3 id="api-get">读取（GET）</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>参数</th><th>说明</th><th>默认</th></tr></thead>
+          <tbody>
+            <tr><td><code>key</code></td><td>密钥，必填。也可以用请求头 <code>X-Api-Key</code></td><td>—</td></tr>
+            <tr><td><code>limit</code></td><td>返回几条，1–200</td><td>20</td></tr>
+            <tr><td><code>offset</code></td><td>跳过几条，翻页用</td><td>0</td></tr>
+            <tr><td><code>order</code></td><td>按哪个字段排序</td><td>主键</td></tr>
+            <tr><td><code>dir</code></td><td><code>asc</code> 升序 / <code>desc</code> 倒序</td><td>asc</td></tr>
+            <tr><td>字段名=值</td><td>精确筛选，可以叠加多个</td><td>—</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <pre># 最新 5 篇文章
+curl "https://你的域名/p/p_a1b2c3/api/data/article?key=KEY&amp;limit=5&amp;dir=desc"
+
+# 分类是「前端」的，按时间倒序
+curl "https://你的域名/p/p_a1b2c3/api/data/article?key=KEY&amp;category=前端&amp;order=created_at&amp;dir=desc"</pre>
+      <p>返回是一个对象，<code>data</code> 是数组，<code>total</code> 是符合条件的总条数（不受 limit 影响，翻页用得上）：</p>
+      <pre>{
+  <b>"ok"</b>: true,
+  <b>"data"</b>: [
+    { "id": 3, "title": "第三篇", "summary": "摘要", "created_at": "2026-03-18 10:30:00" },
+    { "id": 2, "title": "第二篇", "summary": "摘要", "created_at": "2026-03-11 09:12:00" }
+  ],
+  "total": 12,
+  "limit": 5,
+  "offset": 0
+}</pre>
+
+      <h3 id="api-post">写入（POST）</h3>
+      <p>请求体是 JSON 对象，键就是字段名。只接受表里真实存在的字段，多余的会被忽略；自增主键不用传，传了也会忽略。</p>
+      <pre>curl -X POST "https://你的域名/p/p_a1b2c3/api/data/guestbook?key=KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"name":"小林","contact":"lin@example.com","content":"页面挺快的"}'</pre>
+      <pre>{ <b>"ok"</b>: true, "inserted": 1 }</pre>
+      <div class="note"><b>说明</b><span>写入接口只能新增，不能改和删。改、删在编辑器「数据」页里做；要给访客开放修改能力，建议再加一张「操作记录」表，而不是直接开放写权限。</span></div>
+
+      <h3 id="api-error">错误码</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>状态码</th><th>含义</th><th>怎么处理</th></tr></thead>
+          <tbody>
+            <tr><td><code>401</code></td><td>密钥不正确</td><td>检查 <code>key</code> 有没有复制全，或者是不是重置过密钥</td></tr>
+            <tr><td><code>403</code></td><td>接口未开通 / 已暂停</td><td>去「数据接口」生成密钥，或把读写开关打开</td></tr>
+            <tr><td><code>404</code></td><td>接口不存在</td><td>项目 id 或表名写错了，重新复制一次地址</td></tr>
+            <tr><td><code>405</code></td><td>这个操作没开放</td><td>只开了读取却发了 POST，去开关里打开写入</td></tr>
+            <tr><td><code>429</code></td><td>请求太频繁</td><td>同一 IP 每分钟 90 次上限，等一会儿再试</td></tr>
+            <tr><td><code>400</code></td><td>字段不合法 / 没有可写字段</td><td>核对字段名，别传表里没有的键</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>出错时返回 <code>{"ok": false, "msg": "原因"}</code>，页面里可以直接把 <code>msg</code> 提示给用户。</p>
+    </section>
+
+    <!-- 3 -->
+    <section class="card" id="front">
+      <h2><span class="num">3</span>接到页面上</h2>
+
+      <h3>用现成组件（推荐）</h3>
+      <p>「数据接口」页点「＋ 数据列表」或「＋ 数据表单」，组件会自动带上地址和密钥。右侧属性面板里：</p>
+      <div class="grid2">
+        <div class="mini"><b>数据列表</b><span>「显示字段」填英文列名，逗号分隔，例如 <code>title, summary, created_at</code>。版式可选卡片 / 列表 / 表格；条数、排序方向都能调。没数据时显示你填的「空状态文案」。</span></div>
+        <div class="mini"><b>数据表单</b><span>一行一个字段，格式是「字段名 | 标签 | 类型 | 是否必填」。类型支持文本、多行文本、数字、日期、邮箱。字段名必须和表里完全一致。</span></div>
+      </div>
+      <div class="note ok"><b>小技巧</b><span>表单提交成功后，同一页面上接口地址相同的「数据列表」会自动刷新，不用手动重载。</span></div>
+
+      <h3>自己写代码</h3>
+      <pre>// 读最新 6 条
+fetch('https://你的域名/p/p_a1b2c3/api/data/article?key=KEY&amp;limit=6&amp;dir=desc')
+  .then(function (r) { return r.json(); })
+  .then(function (res) {
+    if (!res.ok) return console.warn(res.msg);
+    res.data.forEach(function (row) {
+      console.log(row.title, row.created_at);
+    });
+  });
+
+// 提交一条
+fetch('https://你的域名/p/p_a1b2c3/api/data/guestbook?key=KEY', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({ name: '小林', content: '你好' })
+}).then(function (r) { return r.json(); })
+  .then(function (res) { console.log(res.ok ? '已提交' : res.msg); });</pre>
+      <p>密钥会出现在页面源码里，这是静态页面的固有特性。它只对「这一张表」有效，泄露了点一次「重置」就能作废旧密钥；不要把密钥贴到公开仓库。</p>
+    </section>
+
+    <!-- 4 -->
+    <section class="card" id="export">
+      <h2><span class="num">4</span>导出独立后端</h2>
+      <p class="lead">不想依赖本站，或者要放到自己的服务器 / 内网，就把整套后端打包带走。</p>
+      <p>项目总览或数据接口页点「⤓ 导出后端」，下载一个 <code>项目名-backend.zip</code>，里面有：</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>文件</th><th>作用</th></tr></thead>
+          <tbody>
+            <tr><td><code>app.py</code></td><td>Flask 服务：建表、导入数据、提供 <code>/api/data/表名</code></td></tr>
+            <tr><td><code>schema.json</code></td><td>表结构、字段、密钥、开放的方法</td></tr>
+            <tr><td><code>data.json</code></td><td>导出时的数据快照（每表最多 5000 行）</td></tr>
+            <tr><td><code>fix_html.py</code></td><td>把页面里的接口地址改成同源，换域名不用手工找</td></tr>
+            <tr><td><code>README.md</code></td><td>部署、备份、迁移说明</td></tr>
+            <tr><td><code>start.sh</code> / <code>start.bat</code></td><td>双击或一条命令启动</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>三步跑起来</h3>
+      <ol class="steps">
+        <li><b>装依赖</b><p>只需要 Flask：<code>pip install -r requirements.txt</code></p></li>
+        <li><b>把网页放进去</b><p>导出的 HTML 改名 <code>index.html</code> 放进同一目录，然后运行 <code>python fix_html.py index.html</code>，把 <code>https://原站/p/项目id</code> 前缀去掉，变成同源 <code>/api/data/表名</code>。</p></li>
+        <li><b>启动</b><p><code>python app.py</code>，打开 <code>http://127.0.0.1:8000</code>。页面和接口在同一个服务上，数据存在同目录的 <code>data.db</code>。</p></li>
+      </ol>
+
+      <div class="grid2">
+        <div class="mini"><b>备份</b><span>复制 <code>data.db</code> 就是全量备份。SQLite 开了 WAL，复制时连同 <code>data.db-wal</code> 一起拿更稳。</span></div>
+        <div class="mini"><b>上公网</b><span>用 gunicorn：<code>gunicorn -w 2 -b 0.0.0.0:8000 app:app</code>，前面套 Nginx 并配 HTTPS。</span></div>
+        <div class="mini"><b>换数据库</b><span>表结构都在 <code>schema.json</code> 的 <code>ddl</code> 里，迁 MySQL / PostgreSQL 改驱动和连接串即可。</span></div>
+        <div class="mini"><b>以后还改表吗</b><span>可以继续在本站改，再导出一次覆盖后端（注意先备份 <code>data.db</code>）。</span></div>
+      </div>
+
+      <div class="note warn"><b>注意</b><span>导出包里的密钥和本站是同一个。如果包要给别人，先在「数据接口」里重置密钥，再导出。</span></div>
+    </section>
+
+    <!-- 5 -->
+    <section class="card" id="faq">
+      <h2><span class="num">5</span>常见问题</h2>
+
+      <details class="faq"><summary>以前在「⚙ 数据」里建的表去哪了？</summary>
+        <p>那些表建在整站数据库里，现在项目面板只显示本项目自己的表，所以看不到了。但页面里已经填好的 <code>/api/data/表名</code> 接口仍然能用。想迁进项目：在站长后台 <code>/admin/db</code> 看一下字段，在项目里按同样字段新建一张，把数据补进去。</p>
+      </details>
+
+      <details class="faq"><summary>密钥泄露了怎么办？</summary>
+        <p>「数据接口」页点「重置」。旧密钥立刻失效，然后把页面里的新密钥替换掉。只改读写开关不会换密钥，所以暂停接口不会让已发布的页面失效。</p>
+      </details>
+
+      <details class="faq"><summary>接口能改数据、删数据吗？</summary>
+        <p>不能。公开接口只开放「读列表」和「新增一条」，改和删只能在编辑器「数据」页里做。这是故意的：静态页面里的密钥谁都能看到，开放删改风险太大。</p>
+      </details>
+
+      <details class="faq"><summary>能存图片吗？</summary>
+        <p>建议存图片地址（<code>text</code> 字段），图片本身放图床或对象存储。直接把图片塞进 <code>blob</code> 会让表和接口都很重，导出也慢。</p>
+      </details>
+
+      <details class="faq"><summary>数据量大了会怎样？</summary>
+        <p>接口单次最多返回 200 条，导出包每表最多带 5000 行。几百到几千条完全没问题；上万条建议分页、加筛选条件，或者导出后端换成 MySQL / PostgreSQL 再自己写查询。</p>
+      </details>
+
+      <details class="faq"><summary>一个表能给多个页面用吗？</summary>
+        <p>可以。同一个项目下所有页面共用一张表、一个密钥；不同项目之间完全隔离，即使表名一样也互不影响。</p>
+      </details>
+
+      <details class="faq"><summary>删表要注意什么？</summary>
+        <p>结构页「删除这张表」需要手动输入完整表名确认，删掉以后数据和接口一起没，不能撤销。删之前建议先导出一次后端包做备份。</p>
+      </details>
+
+      <details class="faq"><summary>页面部署到别的域名，接口要改吗？</summary>
+        <p>两种做法：① 接口继续用本站，把组件的「接口地址」填成本站的项目根地址（CORS 已开）；② 导出后端包部署到自己的服务器，用 <code>fix_html.py</code> 把地址改成同源。前者省事，后者彻底独立。</p>
+      </details>
+
+      <details class="faq"><summary>为什么建表时说「已经有同名的表」？</summary>
+        <p>同一个项目里表名唯一。换一个名字，或者先在左侧列表里打开那张表看看是不是已经建过。</p>
+      </details>
+    </section>
+
+    <!-- 6 -->
+    <section class="card" id="cheat">
+      <h2><span class="num">6</span>速查表</h2>
+      <div class="kv">
+        <div>读取</div><div><code>GET /p/&lt;项目id&gt;/api/data/&lt;表名&gt;?key=&amp;limit=&amp;offset=&amp;order=&amp;dir=</code></div>
+        <div>写入</div><div><code>POST /p/&lt;项目id&gt;/api/data/&lt;表名&gt;?key=</code> · JSON body</div>
+        <div>筛选</div><div>任何字段名都可以当查询参数，精确匹配：<code>&amp;category=前端</code></div>
+        <div>鉴权</div><div><code>?key=</code> 或请求头 <code>X-Api-Key</code></div>
+        <div>上限</div><div>单次 200 条 · 每分钟 90 次/IP · 单条最多 60 个字段</div>
+        <div>返回</div><div>读 <code>{ok,data,total,limit,offset}</code> · 写 <code>{ok,inserted}</code> · 错 <code>{ok:false,msg}</code></div>
+        <div>管理入口</div><div>编辑器「⚙ 数据」· 首页项目卡片「⚙ 数据」</div>
+        <div>数据归属</div><div>项目。换项目 = 另一套表、另一个密钥</div>
+      </div>
+
+      <h3>推荐字段组合</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>场景</th><th>表名</th><th>字段</th></tr></thead>
+          <tbody>
+            <tr><td>文章 / 博客</td><td><code>article</code></td><td>title · summary · body · tags · cover · created_at</td></tr>
+            <tr><td>留言</td><td><code>guestbook</code></td><td>name · contact · content · created_at</td></tr>
+            <tr><td>作品集</td><td><code>work</code></td><td>title · category · desc · cover · link · year</td></tr>
+            <tr><td>商品</td><td><code>product</code></td><td>name · price · unit · desc · cover · stock · on_sale</td></tr>
+            <tr><td>报名</td><td><code>signup</code></td><td>name · phone · people · note · created_at</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="note"><b>还没开始？</b><span>打开编辑器 → 存到项目 → 点「⚙ 数据」→ 挑一个模板，一分钟就能有一套能用的表。<a href="editor.html">去编辑器 →</a></span></div>
+    </section>
+
+  </main>
+</div>
+
+<footer class="foot">
+  <p>建站工坊 · 项目数据库使用教程 · 适用 v20261130b ｜ <a href="index.html">首页</a> · <a href="editor.html">编辑器</a> · <a href="index.html#projects">我的项目</a></p>
+</footer>
+
+</body>
+</html>

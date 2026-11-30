@@ -485,6 +485,7 @@
           '<span class="sub" id="wrdbSub">当前项目的数据 · 建表 · 接口</span>' +
           '<span class="sp"></span>' +
           '<button class="wrdb-btn sm ghost" data-act="reload" title="重新读取本项目的表和接口">↻ 刷新</button>' +
+          '<button class="wrdb-btn sm ghost" data-act="guide" title="数据库使用教程：建表、接口参数、导出后端">? 教程</button>' +
           '<button class="wrdb-x" data-act="close" aria-label="关闭">✕</button>' +
         '</div>' +
         '<div class="wrdb-body">' +
@@ -1123,6 +1124,7 @@
     }
     var a = act.getAttribute('data-act');
     if (a === 'close') return close();
+    if (a === 'guide') { window.open('dbguide.html', '_blank', 'noopener'); return; }
     if (a === 'reload') return refresh();
     if (a === 'new') {
       if (!S.pid) { S.view = 'noproj'; return render(); }
