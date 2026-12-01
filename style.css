@@ -415,6 +415,11 @@ body.is-layer-drag,body.is-layer-drag .b-block{cursor:grabbing!important;user-se
 .fav-meta span{font-size:10.5px;line-height:1.55;color:var(--ui-faint)}
 .common-reset{width:100%;margin:2px 0 10px;padding:8px;border:1px solid var(--ui-line);border-radius:8px;background:rgba(255,255,255,.03);font-size:11.5px;color:var(--ui-muted)}
 .common-reset:hover{color:var(--ui-text);border-color:rgba(58,210,245,.4)}
+/* 快捷排版：一排小胶囊，点一下改一组字号 / 行高 / 内边距 */
+.typo-presets{display:flex;gap:6px;flex-wrap:wrap;margin:2px 0 12px}
+.typo-presets button{flex:1 1 auto;padding:6px 9px;border:1px solid var(--ui-line);border-radius:7px;background:rgba(255,255,255,.03);color:var(--ui-muted);font-size:11.5px;transition:all .16s}
+.typo-presets button:hover{color:var(--accent);border-color:rgba(58,210,245,.45);background:rgba(58,210,245,.08)}
+.typo-presets button.is-reset{flex:0 0 auto;color:var(--ui-faint)}
 .sticky-warn{border:1px solid rgba(255,182,72,.35);background:rgba(255,182,72,.06);border-radius:10px}
 .sticky-warn > h3{color:var(--gold)!important}
 .sticky-warn .common-reset{margin:10px 0 0}
@@ -564,3 +569,90 @@ kbd{display:inline-block;padding:2px 7px;border:1px solid var(--ui-line);border-
 .imp-foot{display:flex;align-items:center;gap:10px;padding:13px 20px;border-top:1px solid var(--ui-line);
   background:var(--ui-panel);border-radius:0 0 12px 12px}
 .imp-tip{margin-right:auto;font-size:11px;color:var(--ui-faint)}
+
+/* ===== 叠层盒模型编辑器（属性面板） ===== */
+.wr-bxm-group .common-note{margin-bottom:10px}
+.wr-bxm-tools{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 11px}
+.wr-bxm-tool{flex:1 1 auto;padding:6px 7px;border:1px solid var(--ui-line);border-radius:7px;background:rgba(255,255,255,.03);color:var(--ui-muted);font-size:10.5px;white-space:nowrap;transition:all .16s}
+.wr-bxm-tool:hover{color:var(--accent);border-color:rgba(58,210,245,.45);background:rgba(58,210,245,.08)}
+.wr-bxm-tool.is-on{color:#06202c;background:linear-gradient(135deg,#3ad2f5,#8ae6ff);border-color:transparent;font-weight:700}
+.wr-bxm{--bxm-m:#ffb648;--bxm-b:#ffd666;--bxm-p:#5ad7a0;--bxm-c:#3ad2f5;margin:0 0 9px}
+.wr-bxm-lay{position:relative;border-radius:9px;transition:background .16s,box-shadow .16s}
+.wr-bxm-lay.is-m{padding:22px 40px;background:rgba(255,182,72,.34);border:1px dashed rgba(255,182,72,.8)}
+.wr-bxm-lay.is-b{padding:20px 32px;background:rgba(255,222,120,.42);border:1px dashed rgba(255,232,150,.9)}
+.wr-bxm-lay.is-p{padding:20px 40px;background:rgba(90,215,160,.38);border:1px dashed rgba(90,215,160,.85)}
+.wr-bxm-lay.is-c{min-height:54px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:8px 6px;background:rgba(58,210,245,.34);border:1px solid rgba(58,210,245,.85);border-radius:7px}
+.wr-bxm-lay.is-c b{font-size:10px;font-weight:600;color:#9be7ff;letter-spacing:.08em;line-height:1}
+.wr-bxm-read{font:10px/1.4 var(--mono);color:#cfe9f6;white-space:nowrap}
+.wr-bxm-tag{position:absolute;left:6px;top:4px;font-size:9px;letter-spacing:.06em;line-height:1;opacity:.85;pointer-events:none}
+.wr-bxm-lay.is-m > .wr-bxm-tag{color:var(--bxm-m)}
+.wr-bxm-lay.is-b > .wr-bxm-tag{color:var(--bxm-b)}
+.wr-bxm-lay.is-p > .wr-bxm-tag{color:var(--bxm-p)}
+.wr-bxm-n{position:absolute;width:36px;height:19px;padding:0 2px;border:0;border-radius:5px;background:rgba(6,16,28,.62);color:#eaf6ff;font:10px/19px var(--mono);text-align:center;-webkit-appearance:none;appearance:textfield;-moz-appearance:textfield}
+.wr-bxm-n::-webkit-outer-spin-button,.wr-bxm-n::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.wr-bxm-n:hover{background:rgba(58,210,245,.32);color:#fff}
+.wr-bxm-n:focus{outline:2px solid var(--accent);outline-offset:0;background:#0b1a26;color:#fff}
+.wr-bxm-lay.is-m > .wr-bxm-n{color:#ffd9a3}
+.wr-bxm-lay.is-b > .wr-bxm-n{color:#ffe9a8}
+.wr-bxm-lay.is-p > .wr-bxm-n{color:#a9f0cd}
+.wr-bxm-n[data-bxside="0"]{top:3px;left:50%;transform:translateX(-50%)}
+.wr-bxm-n[data-bxside="1"]{right:4px;top:50%;transform:translateY(-50%)}
+.wr-bxm-n[data-bxside="2"]{bottom:3px;left:50%;transform:translateX(-50%)}
+.wr-bxm-n[data-bxside="3"]{left:4px;top:50%;transform:translateY(-50%)}
+.wr-bxm-tip{margin:0;font-size:10px;line-height:1.65;color:var(--ui-faint)}
+
+/* ===== 画布上的叠层高亮 ===== */
+.wr-bxov{position:absolute;z-index:26;pointer-events:none}
+.wr-bxov-l{position:absolute}
+.wr-bxov-l.is-m{inset:0;background:rgba(255,182,72,.16);box-shadow:inset 0 0 0 1px rgba(255,182,72,.5)}
+.wr-bxov-l.is-b{background:rgba(255,214,102,.18);box-shadow:inset 0 0 0 1px rgba(255,214,102,.55)}
+.wr-bxov-l.is-p{background:rgba(90,215,160,.22);box-shadow:inset 0 0 0 1px rgba(90,215,160,.65)}
+.wr-bxov-l.is-c{background:rgba(58,210,245,.22);outline:1px dashed rgba(58,210,245,.85);outline-offset:-1px}
+.wr-bxov-n{position:absolute;font:10px/1 var(--mono);font-style:normal;padding:2px 4px;border-radius:4px;background:rgba(6,14,24,.88);color:#fff;white-space:nowrap;box-shadow:0 1px 4px rgba(0,0,0,.45)}
+.wr-bxov-n.is-t{top:2px;left:50%;transform:translateX(-50%)}
+.wr-bxov-n.is-b{bottom:2px;left:50%;transform:translateX(-50%)}
+.wr-bxov-n.is-l{left:2px;top:50%;transform:translateY(-50%)}
+.wr-bxov-n.is-r{right:2px;top:50%;transform:translateY(-50%)}
+.wr-bxov.hi-margin .wr-bxov-l.is-m{background:rgba(255,182,72,.42);box-shadow:inset 0 0 0 2px #ffb648}
+.wr-bxov.hi-border .wr-bxov-l.is-b{background:rgba(255,214,102,.44);box-shadow:inset 0 0 0 2px #ffd666}
+.wr-bxov.hi-pad .wr-bxov-l.is-p{background:rgba(90,215,160,.42);box-shadow:inset 0 0 0 2px #5ad7a0}
+.wr-bxov.hi-content .wr-bxov-l.is-c{background:rgba(58,210,245,.36)}
+
+/* ===== 12 栏栅格参考 ===== */
+.wr-gridov{position:absolute;inset:0;z-index:4;pointer-events:none;overflow:hidden}
+.wr-gridov-in{display:grid;grid-template-columns:repeat(12,1fr);gap:16px;height:100%;padding:0 24px;box-sizing:border-box}
+.wr-gridov-in i{background:rgba(58,210,245,.07);box-shadow:inset 1px 0 0 rgba(58,210,245,.22),inset -1px 0 0 rgba(58,210,245,.22)}
+
+/* ===== 画布顶栏的叠层开关 ===== */
+.stage-tools{display:flex;gap:5px;margin-left:10px}
+.stage-tool{height:23px;padding:0 9px;border:1px solid var(--ui-line);border-radius:6px;background:rgba(255,255,255,.03);color:var(--ui-muted);font-size:11px;line-height:1}
+.stage-tool:hover{color:var(--accent);border-color:rgba(58,210,245,.45);background:rgba(58,210,245,.08)}
+.stage-tool.is-on{color:#06202c;background:linear-gradient(135deg,#3ad2f5,#8ae6ff);border-color:transparent;font-weight:700}
+@media(max-width:1180px){.stage-tip{display:none}.stage-tools{margin-left:auto}}
+
+/* ===== 模块锁定 ===== */
+.b-block.is-locked > .b-handle,.b-block.is-locked > .b-resize{display:none!important}
+.b-block.is-locked::after{border-color:rgba(255,214,102,.5)}
+.b-lock-tag{display:none;position:absolute;left:4px;top:4px;z-index:7;padding:2px 7px;border-radius:5px;background:rgba(255,214,102,.94);color:#241a02;font-size:10px;font-weight:700;pointer-events:none;white-space:nowrap}
+.b-block.is-locked > .b-lock-tag{display:block}
+.b-block.is-locked > .b-tools{display:none}
+.b-block.is-locked.selected > .b-tools{display:flex;top:-25px}
+
+/* ===== 样式拖拽套用 ===== */
+.style-chip{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);z-index:70;display:flex;align-items:center;gap:8px;
+  padding:7px 10px 7px 12px;border-radius:11px;border:1px solid rgba(122,224,255,.42);
+  background:linear-gradient(135deg,rgba(18,38,58,.97),rgba(10,20,34,.97));color:#d8f2ff;font-size:11.5px;
+  box-shadow:0 10px 28px rgba(0,0,0,.5),0 0 0 1px rgba(0,0,0,.3);cursor:grab;user-select:none;white-space:nowrap}
+.style-chip[hidden]{display:none!important}
+.style-chip:active{cursor:grabbing}
+.style-chip.is-dragging{opacity:.55;cursor:grabbing}
+.b-tools button[data-style-drag]{font-size:10px;font-weight:700;color:#9be7ff;letter-spacing:0}
+.style-chip .sc-label b{color:#7ae0ff;font-weight:700}
+.style-chip .sc-x{border:0;background:transparent;color:#7f93ad;font-size:11px;line-height:1;padding:3px 4px;border-radius:5px}
+.style-chip .sc-x:hover{color:#ffb3a5;background:rgba(255,138,117,.16)}
+/* 拖动样式时，所有模块都提示可落，鼠标下的那个最亮 */
+body.is-style-drag #canvas{cursor:copy}
+body.is-style-drag .b-block::after{border:1px dashed rgba(122,224,255,.42)}
+body.is-style-drag .b-block.style-target::after{border:2px dashed #7ae0ff;box-shadow:0 0 0 3px rgba(122,224,255,.22)}
+body.is-style-drag .b-block.style-target > section{filter:brightness(1.04)}
+@media(max-width:1000px){.style-chip{bottom:14px;font-size:11px}}

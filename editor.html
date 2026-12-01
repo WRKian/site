@@ -7,7 +7,7 @@
   <meta name="description" content="零依赖的可视化网页制作工具：拖拽素材、实时编辑、一键导出独立 HTML。">
   <link rel="icon" id="wrFavicon" href="favicon-32.png?v=20261125g">
   <link rel="apple-touch-icon" href="apple-touch-icon.png?v=20261125g">
-  <link rel="stylesheet" href="style.css?v=20261128d">
+  <link rel="stylesheet" href="style.css?v=20261130f">
   <link rel="stylesheet" href="portal.css?v=20261125g">
   <style>
     /* 顶栏里的门户入口微调，兼容编辑器原有 topbar */
@@ -123,6 +123,10 @@
         <span class="stage-dot"></span>
         <span id="stageTitle">未命名页面</span>
         <span class="stage-tip">点击模块编辑 · 拖右下角手柄调整大小 · 图标可换成图片 · 容器可一行放多个模块</span>
+        <div class="stage-tools">
+          <button type="button" class="stage-tool" id="gridOverlayBtn" title="12 栏栅格参考线，只在编辑器里显示，不会导出">▦ 栅格</button>
+          <button type="button" class="stage-tool" id="bxmOverlayBtn" title="选中模块时画出外边距 / 边框 / 内边距的叠层色带">◫ 叠层</button>
+        </div>
       </div>
       <div class="canvas-scroll">
         <div class="canvas-frame" id="canvasFrame">
@@ -131,6 +135,13 @@
         <p class="canvas-foot">WR Studio · 所有编辑都在浏览器本地完成，不会上传任何数据</p>
       </div>
     </main>
+
+    <!-- 样式胶囊：复制样式后浮出来，拖到任意模块上即可套用 -->
+    <div class="style-chip" id="styleChip" hidden draggable="true"
+         title="按住拖到画布上的任意模块，把这份样式套过去；点一下套到当前选中的模块">
+      <span class="sc-label"></span>
+      <button type="button" class="sc-x" id="styleChipClear" title="清空复制的样式" aria-label="清空复制的样式">✕</button>
+    </div>
 
     <!-- ============ 右侧：属性面板 ============ -->
     <aside class="panel panel-right" id="propPanelWrap">
@@ -204,12 +215,29 @@
       <li>点击画布上的模块，在<b>右侧属性面板</b>改文字、颜色、字号、留白</li>
       <li>点右上角<b>导出 HTML</b>，得到一个可以双击打开、可直接上传托管的独立网页文件</li>
     </ol>
+    <h3>排版：叠层盒模型</h3>
+    <ul class="key-list">
+      <li>选中任意模块，属性面板顶部会看到一幅<b>嵌套的色带图</b>：最外橙色是<b>外边距</b>，往里黄色是<b>边框</b>，再往里绿色是<b>内边距</b>，中心蓝色是<b>内容</b>。和浏览器开发者工具里看盒子是一回事，只是这里的数字能直接改</li>
+      <li>每条边上的数字点一下就能输入，回车或失焦立刻生效；<b>⛓ 四边联动</b>开着时改一边四边一起变，关掉就能单独调上下左右（比如卡片只加下边距）</li>
+      <li>中心会实时显示内容区的宽 × 高，改字号、改留白都能立刻看到盒子怎么变</li>
+      <li><b>◫ 画布叠层</b>打开后，画布上选中的模块也会画出同样配色的四层；鼠标停在面板某一层上，画布上对应那层会加亮，方便确认「这点空隙到底是谁留的」。画布顶栏也有一个「◫ 叠层」开关</li>
+      <li>画布顶栏的「▦ 栅格」会叠一层 12 栏参考线，用来对齐卡片宽度和间距；只在编辑器里显示，不会导出</li>
+      <li><b>↺ 复位</b>把这块手动设的留白全部清掉，回到组件自带的间距</li>
+    </ul>
+    <h3>省事的小功能</h3>
+    <ul class="key-list">
+      <li><b>◧ 复制样式 / ◨ 粘贴样式</b>（<kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>C</kbd> / <kbd>V</kbd>）：只搬外观和排版（颜色、字号、留白、边框、圆角、阴影……），不动文字和链接。做一整套同风格的卡片很快</li>
+      <li><b>拖着套样式</b>：两种拖法 —— ① 选中模块后，按住它工具条上的 <b>◧</b> 直接拖到另一个模块上松手；② 「复制样式」之后，屏幕底部会浮出一块<b>「样式」胶囊</b>，随时拖到任意模块上即可套用（点胶囊本身则套到当前选中的模块）。拖动时画布上所有模块会提示可落，鼠标下那块会亮起来；套错了 <kbd>Ctrl</kbd> + <kbd>Z</kbd> 一步退回，胶囊上的 ✕ 是清空</li>
+      <li><b>🔒 锁定</b>：模块工具条或属性面板里都能锁。锁上之后不能拖动、不能拉大小、不能删（<kbd>Delete</kbd> 也会被拦），但仍然可以在右侧改文字和颜色，适合先把导航、页脚固定住再排版面</li>
+      <li><b>搜索与分享 · SEO</b>（点空白处 → 页面设置）：可以单独设搜索标题、搜索描述、分享图、关键词、正式网址和收录开关。导出时写成 <code>description</code> / <code>og:*</code> / <code>twitter:card</code> / <code>canonical</code> / <code>robots</code></li>
+    </ul>
     <h3>快捷键</h3>
     <ul class="key-list">
       <li><kbd>Ctrl</kbd> + <kbd>Z</kbd> 撤销</li>
       <li><kbd>Ctrl</kbd> + <kbd>Y</kbd> / <kbd>Shift</kbd> + <kbd>Z</kbd> 重做</li>
       <li><kbd>Ctrl</kbd> + <kbd>D</kbd> 复制选中模块</li>
-      <li><kbd>Delete</kbd> 删除选中模块</li>
+      <li><kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>C</kbd> / <kbd>V</kbd> 复制 / 粘贴样式</li>
+      <li><kbd>Delete</kbd> 删除选中模块（锁定的模块会被拦下）</li>
       <li><kbd>Esc</kbd> 取消选中 / 关闭弹层</li>
     </ul>
     <h3>其它</h3>
@@ -469,9 +497,9 @@
 
 <script src="media.js"></script>
 <script src="templates.js"></script>
-<script src="app.js?v=20261130c"></script>
+<script src="app.js?v=20261130f"></script>
 <script src="portal.js?v=20261123"></script>
-<script src="dbstudio.js?v=20261130c"></script>
+<script src="dbstudio.js?v=20261130f"></script>
 <script>
 (function () {
   // 首页「使用模板 / 继续编辑」是通过 localStorage 草稿键传入的；

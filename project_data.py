@@ -248,9 +248,13 @@ def _collect_schema(cols, dialect, auto_pk=True):
 
 def _col_sql(c, dialect):
     ctype = TYPES.get(c.get("type"), "TEXT")
-    # PostgreSQL 没有 BLOB，二进制要用 BYTEA
-    if dialect == "postgresql" and c.get("type") == "blob":
-        ctype = "BYTEA"
+    # PostgreSQL 没有 BLOB / DATETIME：二进制用 BYTEA，时间用 TIMESTAMP。
+    # 模板里的 created_at 默认 CURRENT_TIMESTAMP，之前会把整张表的建表语句带崩。
+    if dialect == "postgresql":
+        if c.get("type") == "blob":
+            ctype = "BYTEA"
+        elif c.get("type") == "datetime":
+            ctype = "TIMESTAMP"
     sql = _q(c["name"]) + " " + ctype
     if c.get("pk"):
         sql += " PRIMARY KEY"

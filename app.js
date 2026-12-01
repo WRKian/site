@@ -434,6 +434,9 @@
     boxPadY: { k: 'boxPadY', label: '上下内边距', type: 'range', min: 0, max: 160, unit: 'px', hint: '覆盖模块默认的内边距（0 = 跟随组件自带值）' },
     boxPadX: { k: 'boxPadX', label: '左右内边距', type: 'range', min: 0, max: 160, unit: 'px', hint: '0 = 跟随组件自带值' },
     boxMarginX: { k: 'boxMarginX', label: '左右外边距', type: 'range', min: 0, max: 120, unit: 'px' },
+    /* 四边留白：叠层盒模型编辑器写这两个字段（"上 右 下 左"），留空则退回上面的上下 / 左右两档 */
+    boxPad4: { k: 'boxPad4', label: '四边内边距', type: 'text', hint: '按「上 右 下 左」写，例如 24 32 24 32' },
+    boxMargin4: { k: 'boxMargin4', label: '四边外边距', type: 'text', hint: '按「上 右 下 左」写，例如 0 0 24 0' },
     boxTextAlign: { k: 'boxTextAlign', label: '文字对齐', type: 'seg', opts: [['', '默认'], ['left', '左'], ['center', '中'], ['right', '右'], ['justify', '两端']], hint: '覆盖模块内部的文字对齐，不改变模块自身位置' },
     boxTextIndent: { k: 'boxTextIndent', label: '段落首行缩进', type: 'range', min: 0, max: 4, unit: 'em', hint: '只作用于段落，标题不受影响；中文正文常用 2em' },
     boxTextDeco: { k: 'boxTextDeco', label: '文字装饰', type: 'seg', opts: [['none', '无'], ['underline', '下划线'], ['line-through', '删除线'], ['overline', '上划线']] },
@@ -614,7 +617,7 @@
     boxCursor: '', boxPointer: 'auto', boxAriaLabel: '', boxPrintHide: '0',
     boxBgImage: '', boxBgSize: 'cover', boxBgRepeat: 'no-repeat',
     boxBorderStyle: 'solid', boxPadY: 0, boxTextDeco: 'none',
-    boxPadX: 0, boxMarginX: 0, boxTextAlign: '', boxTextIndent: 0
+    boxPadX: 0, boxMarginX: 0, boxTextAlign: '', boxTextIndent: 0, boxPad4: '', boxMargin4: ''
   };
   function cv(p, k) {
     var v = p ? p[k] : undefined;
@@ -1604,6 +1607,15 @@
     if (DB_SKIP[a.type]) return;
     DB_KEYS.forEach(function (k) { if (a.fields.indexOf(k) < 0) a.fields.push(k); });
   });
+  /* 社交组件补「头像 / 标志」：信息流 / 聊天室 / 问答本来就有每条的头像，
+     其余几块给一个组件级头像，留空不显示。 */
+  var SOC_AVATAR = { hotlist: 1, rating: 1, repo: 1, wiki: 1, awards: 1, search: 1, share: 1 };
+  ASSETS.forEach(function (a) {
+    if (!SOC_AVATAR[a.type]) return;
+    ['socialAvatar', 'socialAvatarSize'].forEach(function (k) {
+      if (a.fields.indexOf(k) < 0) a.fields.push(k);
+    });
+  });
   var ASSET_MAP = {};
   ASSETS.forEach(function (a) { ASSET_MAP[a.type] = a; });
   /* ---------- TDesign / 博客组件专用字段 ----------
@@ -1738,7 +1750,14 @@
     },
     dbFormBtn: { k: 'dbFormBtn', label: '按钮文字', type: 'text' },
     dbFormOk: { k: 'dbFormOk', label: '成功提示', type: 'text' },
-    dbFormErr: { k: 'dbFormErr', label: '失败提示', type: 'text' }
+    dbFormErr: { k: 'dbFormErr', label: '失败提示', type: 'text' },
+
+    /* ---------- 社交组件：头像 / 标志 ---------- */
+    socialAvatar: {
+      k: 'socialAvatar', label: '头像 / 标志', type: 'media',
+      hint: '可上传图片，也能填 emoji 或图片网址；留空不显示'
+    },
+    socialAvatarSize: { k: 'socialAvatarSize', label: '头像大小', type: 'range', min: 24, max: 96, unit: 'px' }
   });
   var FIELD_MAP = {};
   Object.keys(F).forEach(function (k) { FIELD_MAP[k] = F[k]; });
@@ -1838,6 +1857,8 @@
       name: '未命名页面',
       page: {
         bg: '#ffffff', text: '#16233a', accent: '#3b82f6', maxWidth: 960, font: 'system', description: '',
+        // SEO / 分享卡片：留空就用页面名和描述兜底
+        seoTitle: '', seoDesc: '', seoImage: '', seoKeywords: '', seoUrl: '', seoRobots: 'index',
         // 标签页图标：auto=按站点名生成，custom=自有图片，none=不显示
         favicon: '', faviconMode: 'auto', faviconFit: 'contain', faviconBg: '',
         fxLevel: '2', cursorGlow: '0', cursorStyle: 'none', magnet: '1',
@@ -1862,9 +1883,14 @@
     var name = (typeof s.name === 'string' && s.name.trim()) ? s.name.slice(0, 120) : d.name;
     var page = Object.assign({}, d.page);
     if (s.page && typeof s.page === 'object' && !Array.isArray(s.page)) {
-      ['bg', 'text', 'accent', 'font', 'description'].forEach(function (k) {
+      ['bg', 'text', 'accent', 'font', 'description', 'seoTitle', 'seoDesc', 'seoKeywords', 'seoUrl'].forEach(function (k) {
         if (typeof s.page[k] === 'string') page[k] = s.page[k].slice(0, 300);
       });
+      if (typeof s.page.seoImage === 'string' && s.page.seoImage.length < 700000) {
+        page.seoImage = safeImg(s.page.seoImage.trim().slice(0, 700000));
+      }
+      if (s.page.seoRobots === 'noindex') page.seoRobots = 'noindex';
+      else if (s.page.seoRobots === 'index') page.seoRobots = 'index';
       ['introTitle', 'introSub', 'hintText', 'introBg', 'hintColor'].forEach(function (k) {
         if (typeof s.page[k] === 'string') page[k] = s.page[k].slice(0, k === 'introBg' || k === 'hintColor' ? 300 : 120);
       });
@@ -2225,6 +2251,36 @@
   }
 
   /* ---------- 通用设置：尺寸 / 外观 / 链接 ---------- */
+  /* 四边留白解析：支持 "8" / "8 16" / "8 16 8" / "8 16 8 16"（上 右 下 左） */
+  function parse4(v) {
+    var s = String(v == null ? '' : v).trim();
+    if (!s) return null;
+    var arr = s.split(/[\s,]+/).map(Number);
+    if (!arr.length || arr.some(function (n) { return !isFinite(n); })) return null;
+    if (arr.length === 1) return [arr[0], arr[0], arr[0], arr[0]];
+    if (arr.length === 2) return [arr[0], arr[1], arr[0], arr[1]];
+    if (arr.length === 3) return [arr[0], arr[1], arr[2], arr[1]];
+    return [arr[0], arr[1], arr[2], arr[3]];
+  }
+  function px4(n) { n = Math.round(Number(n) || 0); return Math.max(0, Math.min(240, n)); }
+  /* 一个模块最终生效的留白：四边值优先，其次才是原来的上下 / 左右两档，最后是组件自带 */
+  function boxMetrics(b) {
+    var p = (b && b.p) || {};
+    var padY = cnum(p, 'boxPadY') || cnum(p, 'padY');
+    var padX = cnum(p, 'boxPadX') || cnum(p, 'padX');
+    var p4 = parse4(p.boxPad4);
+    var m4 = parse4(p.boxMargin4);
+    var pad = (p4 || [padY, padX, padY, padX]).map(px4);
+    var margin = (m4 || [cnum(p, 'boxMarginY'), cnum(p, 'boxMarginX'), cnum(p, 'boxMarginY'), cnum(p, 'boxMarginX')]).map(px4);
+    return {
+      pad: pad, margin: margin,
+      b4: !!p4, m4: !!m4,
+      bw: px4(cnum(p, 'boxBorderWidth')),
+      borderColor: String(cv(p, 'boxBorderColor') || '').trim(),
+      radius: px4(cnum(p, 'boxRadius'))
+    };
+  }
+  function isLocked(b) { return String(cv((b || {}).p, 'boxLocked') || '') === '1'; }
   /* 尺寸样式：编辑态放在 .b-block 上，导出态放在 <section> 上，两处用同一份 */
   function sizeCSS(b) {
     var p = b.p, o = [];
@@ -2239,8 +2295,20 @@
     if (mh > 0) o.push('min-height:' + mh + 'px');
     if (h > 0) o.push('height:' + h + 'px');
     var mx = Math.max(0, cnum(p, 'boxMarginX'));
-    if (my > 0) { o.push('margin-top:' + my + 'px', 'margin-bottom:' + my + 'px'); }
-    if (mx > 0) { o.push('margin-left:' + mx + 'px', 'margin-right:' + mx + 'px'); }
+    var m4 = parse4(p.boxMargin4);
+    if (m4) {
+      var mv = m4.map(px4);
+      if (mv[0]) o.push('margin-top:' + mv[0] + 'px');
+      if (mv[1]) o.push('margin-right:' + mv[1] + 'px');
+      if (mv[2]) o.push('margin-bottom:' + mv[2] + 'px');
+      if (mv[3]) o.push('margin-left:' + mv[3] + 'px');
+      // 四边都给了 0 以外的手动值就不再套用自动居中；两侧都为 0 时仍然按对齐设置居中
+      mx = (mv[1] || mv[3]) ? 1 : 0;
+      my = mv[0] || mv[2];
+    } else {
+      if (my > 0) { o.push('margin-top:' + my + 'px', 'margin-bottom:' + my + 'px'); }
+      if (mx > 0) { o.push('margin-left:' + mx + 'px', 'margin-right:' + mx + 'px'); }
+    }
     if (limited && mx === 0) {
       var al = cv(p, 'boxAlign');
       if (al === 'center') o.push('margin-left:auto', 'margin-right:auto');
@@ -2725,12 +2793,16 @@
     if (String(cv(p, 'boxBackdrop') || '') === '1' && !ovrBg && !paint(p.bg)) ovrBg = 'rgba(255,255,255,.14)';
     var ovrPadY = cnum(p, 'boxPadY');
     var ovrPadX = cnum(p, 'boxPadX');
+    // 叠层盒模型里改过的四边留白优先；没改过就还是原来那套上下 / 左右
+    var pad4 = parse4(p.boxPad4);
+    var padCss = pad4
+      ? pad4.map(function (n) { return px4(n) + 'px'; }).join(' ')
+      : (ovrPadY > 0 ? ovrPadY : (p.padY || 0)) + 'px ' + (ovrPadX > 0 ? ovrPadX : (p.padX || 0)) + 'px';
     var tAlignSet = String(cv(p, 'boxTextAlign') || '');
     var tAlign = tAlignSet ? (tAlignSet + '!important') : (p.align || 'left');
     var s = css({
       background: ovrBg ? paint(ovrBg, p.bg) : paint(p.bg),
-      padding: (ovrPadY > 0 ? ovrPadY : (p.padY || 0)) + 'px ' +
-        (ovrPadX > 0 ? ovrPadX : (p.padX || 0)) + 'px',
+      padding: padCss,
       'border-radius': ovrRad ? ovrRad + 'px' : (p.radius ? p.radius + 'px' : ''),
       'text-align': tAlign
     });
@@ -3105,6 +3177,14 @@
         '" loading="lazy" decoding="async"></span>';
     }
     return '<span class="' + cls + '" style="' + box + '">' + esc(raw) + '</span>';
+  }
+  /* 社交组件的组件级头像：图片、emoji、素材引用都走 mediaHTML，圆形显示 */
+  function socialAvatarHTML(p, defSize, center) {
+    var v = String((p && p.socialAvatar) || '').trim();
+    if (!v) return '';
+    var size = Math.max(20, Math.min(120, Number(p && p.socialAvatarSize) || defSize || 40));
+    return '<div class="wr-soc-ava' + (center ? ' is-center' : '') + '">' +
+      mediaHTML(v, { size: size, round: true, font: Math.round(size * 0.5), alt: '' }) + '</div>';
   }
   /* 属性面板里的小缩略图 */
   function mediaPreview(v) {
@@ -4126,6 +4206,11 @@
       '.wr-mod-ink,.wr-mod-ink *:not(a):not(button){color:var(--wr-mod-ink)!important}',
       /* 渐变文字：只作用在标题和段落上，卡片 / 徽章自己的底色不受影响 */
       '.wr-indent p{text-indent:var(--wr-indent,0)}',
+      /* 社交组件的组件级头像 */
+      '.wr-soc-ava{display:block;margin:0 0 14px;line-height:0}',
+      '.wr-soc-ava.is-center{margin-left:auto;margin-right:auto;text-align:center}',
+      '.wr-soc-ava .wr-media{margin:0}',
+      '.wr-repo-top .wr-soc-ava{margin:0;flex:0 0 auto}',
       '.wr-grad-text h1,.wr-grad-text h2,.wr-grad-text h3,.wr-grad-text h4,.wr-grad-text h5,.wr-grad-text h6,' +
         /* 卡片标题 / 列表项多用 b、strong，一并纳入；它们自带背景的情况极少 */
         '.wr-grad-text b,.wr-grad-text strong,.wr-grad-text em,.wr-grad-text li,' +
@@ -5701,7 +5786,7 @@
       /* ===== 社区与产品组件 ===== */
       case 'hotlist': {
         var rowsH = rowCells(p.hotItems).slice(0, 12);
-        inner = head + '<ol class="wr-hotlist" data-wr-list="hotItems" style="' + css({
+        inner = socialAvatarHTML(p, 40) + head + '<ol class="wr-hotlist" data-wr-list="hotItems" style="' + css({
           display: 'grid', gap: (p.gap == null ? 8 : p.gap) + 'px', margin: '0', padding: '0',
           'list-style': 'none', 'counter-reset': 'wrHot', color: p.color || page.text
         }) + '">' + rowsH.map(function (r, i) {
@@ -5766,7 +5851,7 @@
       }
       case 'rating': {
         var rowsR = rowCells(p.ratingItems).slice(0, 8);
-        inner = head + '<div class="wr-rating-list" data-wr-list="ratingItems" style="display:grid;gap:' + (p.gap == null ? 16 : p.gap) + 'px">' +
+        inner = socialAvatarHTML(p, 44) + head + '<div class="wr-rating-list" data-wr-list="ratingItems" style="display:grid;gap:' + (p.gap == null ? 16 : p.gap) + 'px">' +
           rowsR.map(function (r) {
             var cover = resolveMedia(r[3]);
             return '<article class="wr-rating-item" style="' + css({
@@ -5785,6 +5870,7 @@
         var act = safeUrl(p.searchAction, '');
         var suggest = tagList(p.searchSuggest, 'wr-tag wr-search-tag');
         inner = '<div class="wr-search" style="' + css({ color: p.color || page.text }) + '">' +
+          socialAvatarHTML(p, 40, true) +
           (p.title ? '<h2 style="' + css({ 'font-size': clampFont(36), margin: '0 0 12px', 'text-align': 'center' }) + '">' + esc(p.title) + '</h2>' : '') +
           (p.desc ? '<p class="wr-search-desc">' + esc(p.desc) + '</p>' : '') +
           '<form class="wr-search-form" data-wr-search="1" action="' + esc(act || '#') + '" method="get" style="' + css({
@@ -5808,7 +5894,7 @@
           background: paint(p.cardBg, '#ffffff'), 'border-radius': (p.radius || 14) + 'px',
           padding: '28px', color: p.color || '#24292f'
         }) + '">' +
-          '<div class="wr-repo-top"><span class="wr-repo-mark">⌥</span>' +
+          '<div class="wr-repo-top">' + (socialAvatarHTML(p, 34) || '<span class="wr-repo-mark">⌥</span>') +
           '<div><span class="wr-repo-owner">' + esc(p.repoOwner) + ' /</span> <b>' + esc(p.repoName) + '</b></div>' +
           '<span class="wr-repo-public">Public</span></div>' +
           '<p class="wr-repo-desc">' + esc(p.repoDesc) + '</p>' +
@@ -5837,7 +5923,7 @@
             return '<a href="#' + esc(tl.replace(/[^\w\u4e00-\u9fa5-]/g, '').slice(0, 20)) + '" class="wr-toc-' + lv + '">' + esc(tl) + '</a>';
           }).join('') + '</nav>' : '') +
           body.map(function (t) { return '<p>' + esc(t) + '</p>'; }).join('') + '</div>' +
-          '<aside class="wr-wiki-info" data-wr-list="wikiInfobox"><b>' + esc(p.title || '条目') + '</b>' +
+          '<aside class="wr-wiki-info" data-wr-list="wikiInfobox">' + socialAvatarHTML(p, 48) + '<b>' + esc(p.title || '条目') + '</b>' +
           inf.map(function (r) { return '<div><dt>' + esc(r[0]) + '</dt><dd>' + esc(r[1]) + '</dd></div>'; }).join('') +
           '</aside></article>';
         break;
@@ -5869,7 +5955,7 @@
       case 'awards': {
         var rowsA = rowCells(p.awardItems).slice(0, 8);
         inner = '<div class="wr-awards" style="' + css({ color: p.color || '#fff' }) + '">' +
-          head + (p.awardDesc ? '<p class="wr-awards-desc">' + esc(p.awardDesc) + '</p>' : '') +
+          socialAvatarHTML(p, 44) + head + (p.awardDesc ? '<p class="wr-awards-desc">' + esc(p.awardDesc) + '</p>' : '') +
           '<div class="wr-awards-grid" data-wr-list="awardItems" style="display:grid;grid-template-columns:repeat(' +
           Math.min(2, Math.max(1, Math.ceil(rowsA.length / 2))) + ',minmax(0,1fr));gap:' + (p.gap || 14) + 'px">' +
           rowsA.map(function (r, i) {
@@ -6455,6 +6541,7 @@
         var shBtns = shareButtons(p.sharePlatforms);
         var shMode = String(p.shareStyle) === 'icon' ? 'is-icon' : '';
         inner = '<div class="wr-share' + (shMode ? ' ' + shMode : '') + '" style="' + css({ '--wr-share-accent': safeCssColor(p.shareAccent, '#3b82f6'), color: p.color || page.text }) + '">' +
+          socialAvatarHTML(p, 44, p.align === 'center') +
           (p.shareTitle ? '<div class="wr-share-title">' + esc(p.shareTitle) + '</div>' : '') +
           '<div class="wr-share-btns">' + (shBtns.length ? shBtns.map(function (s) {
             if (s.act === 'copy') return '<button type="button" class="wr-share-btn" data-share="copy" aria-label="' + esc(s.name) + '"><span>' + esc(s.glyph) + '</span><i>' + esc(s.name) + '</i></button>';
@@ -7506,7 +7593,8 @@
     var cls = 'b-block' + (b.id === selectedId ? ' selected' : '') +
       (isContainer(b) ? ' is-nest' : '') +
       (vis === 'hidden' ? ' is-hidden' : '') + wrapVis + (sticky ? ' is-sticky' : '') +
-      (overlay ? ' is-overlay' : '') + (hosted ? ' has-overlay' : '');
+      (overlay ? ' is-overlay' : '') + (hosted ? ' has-overlay' : '') +
+      (isLocked(b) ? ' is-locked' : '');
     var hostHTML = hosted
       ? '<div class="wr-overlay-host" data-layer-host="' + esc(b.id) + '">' +
         (overlays || []).map(function (o, i) {
@@ -7520,7 +7608,10 @@
       ' draggable="true" style="' + esc(wrapStyle) + '">' +
       (overlay ? '<span class="b-layer-handle" data-layer="' + b.id + '" title="拖动浮层位置">✥ 浮层</span>' : '') +
       '<div class="b-handle" title="拖动排序">⋮⋮</div>' +
+      (isLocked(b) ? '<span class="b-lock-tag" title="已锁定：不能拖动、缩放、删除">🔒 已锁定</span>' : '') +
       '<div class="b-tools">' +
+      '<button data-style-drag="1" draggable="true" title="按住拖到另一个模块上，把这块的样式（颜色 / 字号 / 留白 / 边框…）套过去">样</button>' +
+      '<button data-act="lock" title="' + (isLocked(b) ? '解锁' : '锁定（防误拖、防误删）') + '">' + (isLocked(b) ? '🔓' : '🔒') + '</button>' +
       '<button data-act="layer" title="切换为浮层 / 普通模块">' + (overlay ? '▣' : '◫') + '</button>' +
       '<button data-act="up" title="上移">↑</button>' +
       '<button data-act="down" title="下移">↓</button>' +
@@ -7633,6 +7724,10 @@
     $$('details', c).forEach(function (d, i) { if (opened.indexOf(i) >= 0) d.open = true; });
     $$('input[type="checkbox"]', c).forEach(function (x, i) { if (checked.indexOf(i) >= 0) x.checked = true; });
     if (sc) { sc.scrollTop = top; sc.scrollLeft = left; }
+    // 叠层高亮 / 栅格参考 / 内容区读数：都挂在重绘之后，免得被 innerHTML 冲掉
+    paintBoxOverlay();
+    paintGridOverlay();
+    syncBxmReadout();
   }
 
   /* ---------- 渲染：层级树 ---------- */
@@ -8219,6 +8314,19 @@
       return fieldHTML({ k: r.k, label: r.label, type: r.type, min: r.min, max: r.max, unit: r.unit, rows: r.rows }, r.v);
     }).join('');
   }
+  /* 搜索与分享：标题 / 描述 / 分享图 / 关键词 / 正式网址 / 收录开关，导出时写进 head */
+  function seoFieldsHTML() {
+    var p = state.page;
+    var siteName = String(state.name || '我的网页');
+    return '<div class="prop-group seo-group"><h3>搜索与分享 · SEO</h3>' +
+      fieldHTML({ k: '__seoTitle', label: '搜索标题', type: 'text', hint: '留空用页面名「' + esc(siteName.slice(0, 18)) + '」', ph: siteName }, p.seoTitle || '') +
+      fieldHTML({ k: '__seoDesc', label: '搜索描述', type: 'textarea', rows: 2, hint: '留空用上面的网站描述', ph: '一句话说清这个站是干什么的' }, p.seoDesc || '') +
+      fieldHTML({ k: '__seoImage', label: '分享图', type: 'media', hint: '微信 / 社交平台转发时的缩略图，建议 1200×630' }, p.seoImage || '') +
+      fieldHTML({ k: '__seoKeywords', label: '关键词', type: 'text', hint: '英文逗号分隔，写 3–6 个就够' }, p.seoKeywords || '') +
+      fieldHTML({ k: '__seoUrl', label: '正式网址', type: 'text', hint: '填了会写 canonical，避免多个域名被当成重复内容', ph: 'https://example.com' }, p.seoUrl || '') +
+      fieldHTML({ k: '__seoRobots', label: '搜索引擎收录', type: 'seg', opts: [['index', '允许收录'], ['noindex', '禁止收录']], hint: '作品集 / 内测页可以禁止收录' }, p.seoRobots || 'index') +
+      '<p class="prop-hint">导出时会写成 <code>meta description</code>、<code>og:*</code>、<code>twitter:card</code> 和 <code>canonical</code>。分享图要能公网访问，本地上传的图片只在文件里，转发出去别人看不到。</p></div>';
+  }
   /* 主题样式：每个模块都能决定自己在浅色 / 深色主题下长什么样。
      放在模块面板靠前的位置（内容之后），比塞进底部「通用设置」更容易找到。 */
   function themeStyleHTML(b) {
@@ -8250,13 +8358,13 @@
     { title: '链接与标识', open: true, keys: ['boxHref', 'linkTarget', 'anchorId', 'extraClass', 'boxHoverTip', 'boxAriaLabel'] },
     { title: '模块配色', open: true, keys: ['boxColorLock', 'boxBg', 'boxBgImage', 'boxBgSize', 'boxBgRepeat', 'boxTextColor', 'boxAccent', 'boxLinkColor', 'boxBorderColor', 'boxBorderWidth', 'boxBorderStyle', 'boxRadius'] },
     { title: '文字排版', open: true, keys: ['boxFont', 'boxFontSize', 'boxLineHeight', 'boxLetterSpacing', 'boxFontWeight', 'boxTextAlign', 'boxTextIndent', 'boxTextTransform', 'boxTextDeco', 'boxTextShadow'] },
-    { title: '尺寸与位置', open: false, keys: ['boxWidth', 'boxMaxWidth', 'boxMinHeight', 'boxHeight', 'boxPadY', 'boxPadX', 'boxMarginY', 'boxMarginX', 'boxAlign', 'boxOverflow'] },
+    { title: '尺寸与位置', open: false, keys: ['boxWidth', 'boxMaxWidth', 'boxMinHeight', 'boxHeight', 'boxAlign', 'boxOverflow'] },
     { title: '层叠 / 浮层', open: false, keys: ['layerMode', 'layerTarget', 'layerX', 'layerY', 'layerW', 'layerH', 'layerZ', 'layerRotate', 'layerPointer'] },
     { title: '边框与效果', open: false, keys: ['boxShadow', 'boxOpacity', 'boxHover', 'loopFx', 'boxFilter', 'boxBlend', 'boxBackdrop', 'boxRotate', 'boxScale'] },
     { title: '进入动画', open: false, keys: ['animIn', 'animDur', 'animDelay', 'animEase', 'animDist', 'animOnce'] },
     { title: '显示与高级', open: false, keys: ['boxVisibility', 'boxPrintHide', 'boxCursor', 'boxPointer', 'boxCustomCSS'] }
   ];
-  var SIZE_KEYS = ['boxWidth', 'boxMaxWidth', 'boxMinHeight', 'boxHeight', 'boxPadY', 'boxPadX', 'boxMarginY', 'boxMarginX', 'boxAlign', 'boxOverflow', 'colSpan', 'flowWidth'];
+  var SIZE_KEYS = ['boxWidth', 'boxMaxWidth', 'boxMinHeight', 'boxHeight', 'boxPadY', 'boxPadX', 'boxMarginY', 'boxMarginX', 'boxPad4', 'boxMargin4', 'boxAlign', 'boxOverflow', 'colSpan', 'flowWidth'];
   var commonOpen = {}; // 记住折叠状态，避免画布重绘后面板跳回默认
   /* 快捷排版：一次改一组值，省得逐个拖滑块 */
   var TYPO_PRESETS = {
@@ -8284,14 +8392,238 @@
     if (!b) return;
     if (k === 'reset') {
       TYPO_KEYS.forEach(function (x) { delete b.p[x]; });
+      delete b.p.boxPad4;
       pushHistory(); renderAll(); toast('排版已恢复默认');
       return;
     }
     var map = TYPO_PRESETS[k];
     if (!map) return;
     Object.keys(map).forEach(function (x) { b.p[x] = map[x]; });
+    // 预设写的是上下 / 左右两档，之前用叠层盒模型单独调过的四边值会让它看不出来
+    delete b.p.boxPad4;
     pushHistory(); renderAll();
     toast('已套用「' + ({ compact: '紧凑', normal: '标准', loose: '宽松', display: '大标题' })[k] + '」排版');
+  }
+  /* ---------- 叠层盒模型编辑器 ----------
+     把「上下内边距 / 左右内边距 / 外边距」那几个滑块换成一幅嵌套的色带图：
+     外圈外边距、中间边框、内圈内边距、中心内容，四边数字就地可改。
+     值和导出用的是同一份（boxPad4 / boxMargin4），所见即所得。 */
+  var BXM_SIDE = ['顶部', '右侧', '底部', '左侧'];
+  var bxmLink = true;       // 四边联动：改一边四边一起变
+  var bxmOverlay = false;   // 画布上叠加同样的色带
+  var bxmHoverBand = '';    // 面板里鼠标停在那一层，画布上跟着亮
+  try {
+    bxmLink = localStorage.getItem('wr-bxm-link') !== '0';
+    bxmOverlay = localStorage.getItem('wr-bxm-overlay') === '1';
+  } catch (e) { }
+  function bxmSavePref() {
+    try {
+      localStorage.setItem('wr-bxm-link', bxmLink ? '1' : '0');
+      localStorage.setItem('wr-bxm-overlay', bxmOverlay ? '1' : '0');
+    } catch (e) { }
+  }
+  function bxmNum(kind, i, val) {
+    var max = kind === 'border' ? 40 : 240;
+    return '<input class="wr-bxm-n" data-bxm="' + kind + '" data-bxside="' + i + '"' +
+      ' type="number" min="0" max="' + max + '" step="1" inputmode="numeric"' +
+      ' value="' + (Number(val) || 0) + '"' +
+      ' aria-label="' + ({ pad: '内边距', margin: '外边距', border: '边框' }[kind]) + BXM_SIDE[i] + '">';
+  }
+  function boxModelHTML(b) {
+    var m = boxMetrics(b);
+    var limited = cnum(b.p, 'boxMaxWidth') > 0 || Math.max(20, Math.min(100, cnum(b.p, 'boxWidth'))) < 100;
+    var al = String(cv(b.p, 'boxAlign') || 'left');
+    var warn = m.bw > 0 && !m.borderColor;
+    var open = commonOpen['盒模型'] == null ? true : !!commonOpen['盒模型'];
+    return '<div class="prop-group wr-bxm-group">' +
+      '<details class="common-sec wr-bxm-sec" data-csec="盒模型"' + (open ? ' open' : '') + '>' +
+      '<summary>盒模型 · 叠层调试</summary><div class="common-fields">' +
+      '<p class="common-note">由外到内四层：外边距 → 边框 → 内边距 → 内容。点层里的数字就能改，画布和导出同步变。</p>' +
+      '<div class="wr-bxm-tools">' +
+      '<button type="button" class="wr-bxm-tool' + (bxmLink ? ' is-on' : '') + '" data-pact="bxmLink" title="开：改任意一边，四边一起变">⛓ 四边联动</button>' +
+      '<button type="button" class="wr-bxm-tool' + (bxmOverlay ? ' is-on' : '') + '" data-pact="bxmOverlay" title="在画布上把选中模块的留白也画出来">◫ 画布叠层</button>' +
+      '<button type="button" class="wr-bxm-tool" data-pact="bxmReset" title="清掉这块手动设的留白">↺ 复位</button>' +
+      '</div>' +
+      '<div class="wr-bxm" data-bxroot>' +
+      '<div class="wr-bxm-lay is-m" data-band="margin"><span class="wr-bxm-tag">外边距</span>' +
+      bxmNum('margin', 0, m.margin[0]) + bxmNum('margin', 1, m.margin[1]) +
+      bxmNum('margin', 2, m.margin[2]) + bxmNum('margin', 3, m.margin[3]) +
+      '<div class="wr-bxm-lay is-b" data-band="border"><span class="wr-bxm-tag">边框</span>' +
+      bxmNum('border', 0, m.bw) +
+      '<div class="wr-bxm-lay is-p" data-band="pad"><span class="wr-bxm-tag">内边距</span>' +
+      bxmNum('pad', 0, m.pad[0]) + bxmNum('pad', 1, m.pad[1]) +
+      bxmNum('pad', 2, m.pad[2]) + bxmNum('pad', 3, m.pad[3]) +
+      '<div class="wr-bxm-lay is-c" data-band="content">' +
+      '<b>内容</b><span class="wr-bxm-read" data-bxread>—</span></div>' +
+      '</div></div></div></div>' +
+      '<p class="wr-bxm-tip">' + (limited
+        ? '当前限宽 ' + (cnum(b.p, 'boxMaxWidth') ? cnum(b.p, 'boxMaxWidth') + 'px' : Math.round(cnum(b.p, 'boxWidth')) + '%') +
+          ' · 水平对齐 ' + ({ center: '居中', right: '靠右', left: '靠左' }[al] || '靠左') + '，左右外边距留 0 时按这个对齐'
+        : '当前通栏，铺满内容区；想看每层留白就打开「画布叠层」') +
+      (warn ? ' · 边框粗细不是 0，但还没选边框颜色，所以看不到边框' : '') + '</p>' +
+      '</div></details></div>';
+  }
+  /* 内容区实时尺寸：面板里读一次画布上对应节点的盒子 */
+  function syncBxmReadout() {
+    var out = $('[data-bxread]');
+    if (!out || !selectedId) return;
+    var b = getBlock(selectedId);
+    var el = document.querySelector('#canvas .b-block[data-id="' + selectedId + '"]');
+    if (!b || !el) return;
+    var m = boxMetrics(b);
+    var cs = window.getComputedStyle(el);
+    var bw = parseFloat(cs.borderTopWidth) || m.bw;
+    var w = Math.max(0, Math.round(el.offsetWidth - bw * 2 - m.pad[1] - m.pad[3]));
+    var h = Math.max(0, Math.round(el.offsetHeight - bw * 2 - m.pad[0] - m.pad[2]));
+    out.textContent = w + ' × ' + h + ' px';
+  }
+  function applyBxmValue(kind, i, val) {
+    var b = getBlock(selectedId);
+    if (!b) return;
+    var v = px4(val);
+    var m = boxMetrics(b);
+    if (kind === 'border') {
+      b.p.boxBorderWidth = v;
+      if (v > 0 && !String(cv(b.p, 'boxBorderColor') || '').trim()) b.p.boxBorderColor = 'rgba(120,140,170,.55)';
+    } else {
+      var cur = (kind === 'pad' ? m.pad : m.margin).slice();
+      if (bxmLink) { cur = [v, v, v, v]; }
+      else { cur[i] = v; }
+      // 联动时把其它三个输入框一起刷掉，不用整块重绘
+      if (bxmLink) {
+        $$('.wr-bxm-n[data-bxm="' + kind + '"]').forEach(function (inp) { inp.value = v; });
+      }
+      if (kind === 'pad') {
+        b.p.boxPad4 = cur.join(' ');
+        // 两档旧字段跟着同步，导出 / 预设 / 老数据都能对上
+        if (cur[0] === cur[2]) b.p.boxPadY = cur[0];
+        if (cur[1] === cur[3]) b.p.boxPadX = cur[1];
+      } else {
+        b.p.boxMargin4 = cur.join(' ');
+        if (cur[0] === cur[2]) b.p.boxMarginY = cur[0];
+        if (cur[1] === cur[3]) b.p.boxMarginX = cur[1];
+      }
+    }
+    scheduleCanvasRender();
+    syncBxmReadout();
+    scheduleHistory(); scheduleSave();
+  }
+  function resetBxm() {
+    var b = getBlock(selectedId);
+    if (!b) return;
+    ['boxPad4', 'boxMargin4', 'boxPadY', 'boxPadX', 'boxMarginY', 'boxMarginX'].forEach(function (k) { delete b.p[k]; });
+    pushHistory(); renderAll();
+    toast('留白已复位到组件自带值');
+  }
+  /* ---------- 画布上的叠层高亮：和面板里的色带一一对应 ---------- */
+  function bxmLab(cls, n) {
+    return n ? '<i class="wr-bxov-n ' + cls + '">' + n + '</i>' : '';
+  }
+  function paintBoxOverlay() {
+    var canvas = $('#canvas');
+    if (!canvas) return;
+    $$('.wr-bxov', canvas).forEach(function (x) { x.parentNode && x.parentNode.removeChild(x); });
+    syncOverlayBtns();
+    if (!bxmOverlay || !selectedId) return;
+    var b = getBlock(selectedId);
+    var el = canvas.querySelector('.b-block[data-id="' + selectedId + '"]');
+    if (!b || !el) return;
+    var m = boxMetrics(b);
+    var mt = m.margin[0], mr = m.margin[1], mb = m.margin[2], ml = m.margin[3];
+    var pt = m.pad[0], pr = m.pad[1], pb = m.pad[2], pl = m.pad[3];
+    var bw = m.bw;
+    var ov = document.createElement('div');
+    ov.className = 'wr-bxov' + (bxmHoverBand ? ' hi-' + bxmHoverBand : '');
+    ov.setAttribute('aria-hidden', 'true');
+    ov.style.top = (-mt) + 'px';
+    ov.style.right = (-mr) + 'px';
+    ov.style.bottom = (-mb) + 'px';
+    ov.style.left = (-ml) + 'px';
+    ov.innerHTML =
+      '<div class="wr-bxov-l is-m" data-band="margin">' +
+      bxmLab('is-t', mt) + bxmLab('is-r', mr) + bxmLab('is-b', mb) + bxmLab('is-l', ml) +
+      '<div class="wr-bxov-l is-b" data-band="border" style="top:' + mt + 'px;right:' + mr + 'px;bottom:' + mb + 'px;left:' + ml + 'px">' +
+      (bw ? '<i class="wr-bxov-n is-t">' + bw + '</i>' : '') +
+      '<div class="wr-bxov-l is-p" data-band="pad" style="top:' + bw + 'px;right:' + bw + 'px;bottom:' + bw + 'px;left:' + bw + 'px">' +
+      bxmLab('is-t', pt) + bxmLab('is-r', pr) + bxmLab('is-b', pb) + bxmLab('is-l', pl) +
+      '<div class="wr-bxov-l is-c" data-band="content" style="top:' + pt + 'px;right:' + pr + 'px;bottom:' + pb + 'px;left:' + pl + 'px"></div>' +
+      '</div></div></div>';
+    el.appendChild(ov);
+    syncOverlayBtns();
+  }
+  function setBxmHoverBand(band) {
+    bxmHoverBand = band || '';
+    var ov = document.querySelector('#canvas .wr-bxov');
+    if (ov) ov.className = 'wr-bxov' + (bxmHoverBand ? ' hi-' + bxmHoverBand : '');
+  }
+  /* ---------- 画布栅格参考线：12 栏 + 4 条基线，纯参考、不参与导出 ---------- */
+  var gridOn = false;
+  try { gridOn = localStorage.getItem('wr-canvas-grid') === '1'; } catch (e) { }
+  function paintGridOverlay() {
+    var canvas = $('#canvas');
+    if (!canvas) return;
+    var old = canvas.querySelector(':scope > .wr-gridov');
+    if (old) old.parentNode.removeChild(old);
+    var btn = $('#gridOverlayBtn');
+    if (btn) btn.classList.toggle('is-on', gridOn);
+    if (!gridOn) return;
+    var g = document.createElement('div');
+    g.className = 'wr-gridov';
+    g.setAttribute('aria-hidden', 'true');
+    var cols = '';
+    for (var i = 0; i < 12; i++) cols += '<i></i>';
+    g.innerHTML = '<div class="wr-gridov-in">' + cols + '</div>';
+    canvas.appendChild(g);
+  }
+  function toggleGrid() {
+    gridOn = !gridOn;
+    try { localStorage.setItem('wr-canvas-grid', gridOn ? '1' : '0'); } catch (e) { }
+    paintGridOverlay();
+    toast(gridOn ? '已打开 12 栏栅格参考' : '已关闭栅格参考');
+  }
+  /* 画布顶栏的两个叠层开关，和属性面板里的状态保持同步 */
+  function syncOverlayBtns() {
+    var g = $('#gridOverlayBtn'); if (g) g.classList.toggle('is-on', gridOn);
+    var x = $('#bxmOverlayBtn'); if (x) x.classList.toggle('is-on', bxmOverlay);
+  }
+  /* 样式胶囊：复制之后浮在底部中间，可拖、可点 */
+  function bindStyleDrag() {
+    var chip = $('#styleChip');
+    if (chip) {
+      chip.addEventListener('dragstart', function (e) {
+        if (!styleClip) { e.preventDefault(); return; }
+        setPayload(e, { kind: 'style', clip: true });
+        startStyleDrag({ clip: true });
+        chip.classList.add('is-dragging');
+      });
+      chip.addEventListener('dragend', function () {
+        chip.classList.remove('is-dragging');
+        endStyleDrag();
+      });
+      chip.addEventListener('click', function (e) {
+        if (e.target.closest && e.target.closest('#styleChipClear')) return;
+        if (!styleClip) return;
+        if (!selectedId) { toast('直接把这块「样式」拖到画布上的模块上就行', true); return; }
+        pasteStyle();
+      });
+      var clr = $('#styleChipClear');
+      if (clr) clr.addEventListener('click', function (e) { e.stopPropagation(); clearStyleClip(); });
+    }
+    // 拖到画布外面松手、按 Esc 之类都以 dragend 收尾
+    document.addEventListener('dragend', function () { endStyleDrag(); });
+    renderStyleChip();
+  }
+  function bindOverlayTools() {
+    var g = $('#gridOverlayBtn');
+    if (g) g.addEventListener('click', toggleGrid);
+    var x = $('#bxmOverlayBtn');
+    if (x) x.addEventListener('click', function () {
+      bxmOverlay = !bxmOverlay; bxmSavePref();
+      paintBoxOverlay();
+      if (selectedId) renderProps();
+      toast(bxmOverlay ? '已打开盒模型叠层：选中模块会画出留白' : '已关闭盒模型叠层');
+    });
+    syncOverlayBtns();
   }
   function commonSettingsHTML(b, parentLayout) {
     var html = '<div class="prop-group"><h3>通用设置 · 每个模块都有</h3>' +
@@ -8754,6 +9086,7 @@
       box.innerHTML =
         '<div class="prop-head"><h2>页面设置</h2><p>未选中模块 · 这里设置整页样式</p></div>' +
         '<div class="prop-group"><h3>全局样式</h3>' + pageFieldsHTML() + '</div>' +
+        seoFieldsHTML() +
         faviconFieldsHTML() +
         pageIntroHTML() +
         pageFxHTML() +
@@ -8777,6 +9110,8 @@
     var loc = findBlock(selectedId, state.blocks, null);
     var html = '<div class="prop-head"><h2>' + esc(a.label) + '</h2><p>模块 ID · ' + esc(b.id.slice(-6)) +
       (loc && loc.parentId ? '　位于容器内' : '') + '　实时生效</p></div>';
+    // 排版调试放在最上面：选中模块第一眼就能看到盒子
+    html += boxModelHTML(b);
     if (isContainer(b)) {
       html += '<div class="prop-group"><h3>容器内容 · ' + (b.children || []).length + ' 个子模块</h3>' +
         '<div class="nest-add"><select class="prop-select" id="nestAddType">' +
@@ -8819,6 +9154,9 @@
     html += commonSettingsHTML(b, parentLayout);
     html += '<div class="prop-actions">' +
       '<button data-pact="dup">⧉ 复制此模块</button>' +
+      '<button data-pact="copystyle" title="复制外观与排版（不带文字）；复制后底部会出现可拖动的「样式」，也能直接拖工具条上的 ◧">◧ 复制样式</button>' +
+      '<button data-pact="pastestyle"' + (styleClip ? '' : ' disabled title="先复制一个模块的样式"') + '>◨ 粘贴样式</button>' +
+      '<button data-pact="lock">' + (isLocked(b) ? '🔓 解锁' : '🔒 锁定') + '</button>' +
       '<button data-pact="layer">' + (isOverlay(b) ? '▣ 改回普通模块' : '◫ 叠放到其他模块上') + '</button>' +
       '<button data-pact="up">↑ 向上移动</button>' +
       '<button data-pact="down">↓ 向下移动</button>' +
@@ -8918,9 +9256,102 @@
   function deleteBlock(id) {
     var r = findBlock(id, state.blocks, null);
     if (!r) return;
+    if (isLocked(r.block)) { toast('这个模块已锁定，先解锁再删除', true); return; }
     r.list.splice(r.index, 1);
     if (!getBlock(selectedId)) selectedId = null;
     pushHistory(); renderAll(); toast('已删除模块');
+  }
+  function toggleLock(id) {
+    var b = getBlock(id);
+    if (!b) return;
+    if (isLocked(b)) { delete b.p.boxLocked; toast('已解锁，可以拖动和编辑了'); }
+    else { b.p.boxLocked = '1'; toast('已锁定：不能拖动、缩放、删除，仍可在右侧改属性'); }
+    pushHistory(); renderAll();
+  }
+  /* ---------- 样式复制 / 粘贴：只搬外观和排版，不碰文字与链接 ---------- */
+  var STYLE_CLIP_KEY = 'wr-style-clip-v1';
+  var styleClip = null;
+  try { styleClip = JSON.parse(localStorage.getItem(STYLE_CLIP_KEY) || 'null'); } catch (e) { styleClip = null; }
+  if (!styleClip || typeof styleClip !== 'object') styleClip = null;
+  // 这些虽然也叫 box*，但属于「内容 / 行为 / 结构」，粘过去只会出事
+  var STYLE_SKIP = ['boxHref', 'linkTarget', 'anchorId', 'boxAriaLabel', 'boxHoverTip', 'extraClass',
+    'boxLocked', 'boxCustomCSS', 'boxVisibility'];
+  function styleOf(b) {
+    var out = {};
+    Object.keys((b && b.p) || {}).forEach(function (k) {
+      if (k.indexOf('box') !== 0 || STYLE_SKIP.indexOf(k) >= 0) return;
+      out[k] = b.p[k];
+    });
+    return out;
+  }
+  function copyStyle() {
+    var b = getBlock(selectedId);
+    if (!b) return;
+    styleClip = styleOf(b);
+    try { localStorage.setItem(STYLE_CLIP_KEY, JSON.stringify(styleClip)); } catch (e) { }
+    renderProps(); renderStyleChip();
+    toast('已复制样式（' + Object.keys(styleClip).length + ' 项）：拖右下角那块「样式」套到别的模块上，或点粘贴');
+  }
+  function applyStyleTo(id, style) {
+    var b = getBlock(id);
+    if (!b || !style) return false;
+    Object.keys(styleOf(b)).forEach(function (k) { if (!(k in style)) delete b.p[k]; });
+    Object.keys(style).forEach(function (k) { b.p[k] = style[k]; });
+    pushHistory(); renderAll();
+    return true;
+  }
+  function pasteStyle() {
+    if (!selectedId || !styleClip) return;
+    if (applyStyleTo(selectedId, styleClip)) toast('已粘贴样式');
+  }
+  /* ---------- 样式胶囊：复制后浮在底部中间，可以直接拖到任意模块上 ---------- */
+  function renderStyleChip() {
+    var chip = $('#styleChip');
+    if (!chip) return;
+    var has = !!styleClip && Object.keys(styleClip).length > 0;
+    chip.hidden = !has;
+    if (!has) return;
+    var lab = $('.sc-label', chip);
+    if (lab) lab.innerHTML = '<b>样式</b> · ' + Object.keys(styleClip).length + ' 项 · 拖到模块上';
+  }
+  function clearStyleClip() {
+    styleClip = null;
+    try { localStorage.removeItem(STYLE_CLIP_KEY); } catch (e) { }
+    renderStyleChip();
+    if (selectedId) renderProps();
+    toast('已清空复制的样式');
+  }
+  /* 拖拽中的样式来源：{id} 或 {clip:true}，dragover 时用它在画布上高亮落点 */
+  var styleDrag = null;
+  function startStyleDrag(src) {
+    styleDrag = src || {};
+    document.body.classList.add('is-style-drag');
+  }
+  function endStyleDrag() {
+    styleDrag = null;
+    document.body.classList.remove('is-style-drag');
+    $$('.b-block.style-target').forEach(function (el) { el.classList.remove('style-target'); });
+  }
+  function styleFromDrag() {
+    if (!styleDrag) return null;
+    if (styleDrag.clip) return styleClip;
+    var b = getBlock(styleDrag.id);
+    return b ? styleOf(b) : null;
+  }
+  function dropStyleOn(el, e) {
+    if (!el) return;
+    var targetId = el.getAttribute('data-id');
+    var style = styleFromDrag();
+    if (!style) { endStyleDrag(); return; }
+    if (styleDrag && styleDrag.id && styleDrag.id === targetId) {
+      endStyleDrag();
+      toast('套用对象不能是样式来源本身', true);
+      return;
+    }
+    var name = (ASSET_MAP[(getBlock(targetId) || {}).type] || {}).label || '模块';
+    endStyleDrag();
+    if (applyStyleTo(targetId, style)) toast('样式已套到「' + name + '」');
+    if (e) e.preventDefault();
   }
   function duplicateBlock(id) {
     var r = findBlock(id, state.blocks, null);
@@ -9193,12 +9624,23 @@
 
     canvas.addEventListener('dragover', function (e) {
       e.preventDefault();
+      // 拖样式时不出插入线，改成把落点模块整个框起来
+      if (styleDrag) {
+        e.dataTransfer.dropEffect = 'copy';
+        var tb = e.target.closest ? e.target.closest('.b-block') : null;
+        $$('.b-block.style-target', canvas).forEach(function (x) { if (x !== tb) x.classList.remove('style-target'); });
+        if (tb) tb.classList.add('style-target');
+        return;
+      }
       e.dataTransfer.dropEffect = 'copy';
       canvas.classList.add('drag-over');
       showDropLine(dropTarget(e));
     });
     canvas.addEventListener('dragleave', function (e) {
-      if (!canvas.contains(e.relatedTarget)) { removeDropLine(); canvas.classList.remove('drag-over'); }
+      if (!canvas.contains(e.relatedTarget)) {
+        removeDropLine(); canvas.classList.remove('drag-over');
+        $$('.b-block.style-target', canvas).forEach(function (x) { x.classList.remove('style-target'); });
+      }
     });
     canvas.addEventListener('drop', function (e) {
       e.preventDefault();
@@ -9209,6 +9651,10 @@
       if (e.dataTransfer.files && e.dataTransfer.files.length) { handleFiles(e.dataTransfer.files, t); return; }
 
       var payload = readPayload(e);
+      if (payload && payload.kind === 'style') {
+        dropStyleOn(e.target.closest ? e.target.closest('.b-block') : null, e);
+        return;
+      }
       if (!payload || !t) return;
       if (payload.kind === 'new') {
         insertBlock(payload.type, t.index, null, t.parentId);
@@ -9228,6 +9674,8 @@
     if (key.indexOf('__') === 0) {
       var map = {
         __bg: 'bg', __text: 'text', __accent: 'accent', __maxWidth: 'maxWidth', __desc: 'description',
+        __seoTitle: 'seoTitle', __seoDesc: 'seoDesc', __seoImage: 'seoImage',
+        __seoKeywords: 'seoKeywords', __seoUrl: 'seoUrl', __seoRobots: 'seoRobots',
         __favicon: 'favicon', __faviconMode: 'faviconMode', __faviconFit: 'faviconFit', __faviconBg: 'faviconBg',
         __fxLevel: 'fxLevel', __cursorGlow: 'cursorGlow', __cursorStyle: 'cursorStyle',
         __magnet: 'magnet', __scrollBar: 'scrollBar', __backTop: 'backTop', __reduceMotion: 'reduceMotion',
@@ -11934,6 +12382,11 @@
     var box = $('#propPanel');
     box.addEventListener('input', function (e) {
       var el = e.target, key = el.getAttribute('data-key');
+      // 叠层盒模型里的四边数字：没有 data-key，单独走一条路
+      if (el.hasAttribute && el.hasAttribute('data-bxm')) {
+        applyBxmValue(el.getAttribute('data-bxm'), Number(el.getAttribute('data-bxside')) || 0, el.value);
+        return;
+      }
       // 渐变编辑器里的滑杆 / 色标不带 data-key，先单独处理
       var gfield = el.closest ? el.closest('.color-field') : null;
       if (gfield && el.closest('.grad-editor')) { handleGradInput(gfield, el); return; }
@@ -12000,6 +12453,12 @@
       syncColorRow(el);
       if (el.tagName === 'SELECT' || el.type === 'color') applyProp(key, el.value, el);
     });
+    // 鼠标停在盒模型的某一层上，画布上的同色层跟着亮一下
+    box.addEventListener('mouseover', function (e) {
+      var band = e.target.closest ? e.target.closest('[data-band]') : null;
+      if (band && band.closest('.wr-bxm')) setBxmHoverBand(band.getAttribute('data-band'));
+    });
+    box.addEventListener('mouseleave', function () { setBxmHoverBand(''); });
     box.addEventListener('click', function (e) {
       // 标签页图标：上传 / 清空
       var favBtn = e.target.closest ? e.target.closest('[data-fav-act]') : null;
@@ -12123,6 +12582,18 @@
       if (act && selectedId) {
         var a = act.getAttribute('data-pact');
         if (a === 'dup') duplicateBlock(selectedId);
+        else if (a === 'bxmLink') {
+          bxmLink = !bxmLink; bxmSavePref(); renderProps();
+          toast(bxmLink ? '四边联动：改一边四边一起变' : '四边独立：可以分别设置上下左右');
+        }
+        else if (a === 'bxmOverlay') {
+          bxmOverlay = !bxmOverlay; bxmSavePref(); renderProps(); paintBoxOverlay();
+          toast(bxmOverlay ? '画布叠层已打开：选中的模块会画出留白色带' : '画布叠层已关闭');
+        }
+        else if (a === 'bxmReset') resetBxm();
+        else if (a === 'copystyle') copyStyle();
+        else if (a === 'pastestyle') pasteStyle();
+        else if (a === 'lock') toggleLock(selectedId);
         else if (a === 'layer') toggleLayer(selectedId);
         else if (a === 'del') deleteBlock(selectedId);
         else if (a === 'up') moveBlock(selectedId, -1);
@@ -12174,6 +12645,7 @@
       var id = wrap.getAttribute('data-id');
       var b = getBlock(id);
       if (!b) return;
+      if (isLocked(b)) { e.preventDefault(); toast('已锁定，解锁后才能改尺寸', true); return; }
       e.preventDefault(); e.stopPropagation();
       // 先量尺寸：选中会重绘画布，之后再取 rect 会拿到已脱离文档的节点（0×0）
       var rect = wrap.getBoundingClientRect();
@@ -12244,6 +12716,7 @@
       var id = wrap.getAttribute('data-id');
       var b = getBlock(id);
       if (!b) return;
+      if (isLocked(b)) { e.preventDefault(); toast('已锁定，解锁后才能拖动浮层', true); return; }
       e.preventDefault(); e.stopPropagation();
       if (selectedId !== id) {
         selectBlock(id);
@@ -12984,17 +13457,24 @@
       'return esc(v)})}',
       'function bind(el){var ep=el.getAttribute("data-wr-endpoint")||"",key=el.getAttribute("data-wr-key")||"";',
       'if(!ep||!key)return;var single=el.getAttribute("data-wr-single")==="1";',
-      'var box=single?null:(el.__box||null),tpl="";',
+      'var box=single?null:(el.__box||null),tpl=el.__tpl||"";',
       'if(!single){if(!box){var bs=qa("[data-wr-list]",el);for(var bi=0;bi<bs.length;bi++){if(bs[bi].innerHTML.indexOf("{{")>=0){box=bs[bi];break}}}',
-      'if(!box)return;el.__box=box;tpl=el.__tpl||(el.__tpl=box.firstElementChild?box.firstElementChild.outerHTML:"");if(!tpl)return}',
+      'if(!box)return;el.__box=box;',
+      'if(!tpl){var kids=box.children,pt=null;for(var ki=0;ki<kids.length;ki++){if(kids[ki].outerHTML.indexOf("{{")>=0){pt=kids[ki];break}}',
+      'if(!pt)return;tpl=el.__tpl=pt.outerHTML;pt.parentNode.removeChild(pt)}}',
       'var u=ep+"?key="+encodeURIComponent(key)+"&limit="+(single?"1":encodeURIComponent(el.getAttribute("data-wr-limit")||"6"))',
       '+(el.getAttribute("data-wr-order")?"&order="+encodeURIComponent(el.getAttribute("data-wr-order")):"")',
       '+(el.getAttribute("data-wr-dir")?"&dir="+encodeURIComponent(el.getAttribute("data-wr-dir")):"");',
       'fetch(u,{credentials:"omit"}).then(function(r){return r.json()}).then(function(res){',
       'if(!res||!res.ok||Object.prototype.toString.call(res.data)!=="[object Array]")return;',
       'if(single){if(res.data.length)el.innerHTML=fill(el.innerHTML,res.data[0]);return}',
-      'if(!res.data.length){box.innerHTML=\'<div class="wr-dl-empty">\'+esc(el.getAttribute("data-wr-empty")||"暂无数据")+"</div>";return}',
-      'box.innerHTML=res.data.map(function(row){return fill(tpl,row)}).join("");',
+      'if(!res.data.length){qa("[data-wr-gen]",box).forEach(function(g){g.parentNode.removeChild(g)});',
+      'box.insertAdjacentHTML("beforeend",\'<div class="wr-dl-empty">\'+esc(el.getAttribute("data-wr-empty")||"暂无数据")+"</div>");',
+      'if(box.lastElementChild)box.lastElementChild.setAttribute("data-wr-gen","1");return}',
+      'qa("[data-wr-gen]",box).forEach(function(g){g.parentNode.removeChild(g)});',
+      'var before=box.children.length;',
+      'box.insertAdjacentHTML("beforeend",res.data.map(function(row){return fill(tpl,row)}).join(""));',
+      'for(var ci=before;ci<box.children.length;ci++)box.children[ci].setAttribute("data-wr-gen","1");',
       'qa(".wr-media",box).forEach(function(el){var u=el.textContent.trim();',
       'if(/^(https?:\\/\\/|\\/)/i.test(u))el.innerHTML=\'<img class="wr-media-img" src="\'+esc(u)+\'" alt="" loading="lazy" decoding="async">\'})',
       '}).catch(function(){})}',
@@ -13199,6 +13679,15 @@
     lastExportInfo = { hoisted: out.hoisted, sticky: hasStickyNav(out.list), fx: fx };
     var title = esc(String(state.name || '我的网页'));
     var desc = esc(String(p.description || '').trim() || String(state.name || '我的网页'));
+    // 搜索与分享：单独设过就用单独的，没设就沿用页面名 / 网站描述
+    if (String(p.seoTitle || '').trim()) title = esc(String(p.seoTitle).trim().slice(0, 120));
+    if (String(p.seoDesc || '').trim()) desc = esc(String(p.seoDesc).trim().slice(0, 300));
+    var seoKw = esc(String(p.seoKeywords || '').trim().slice(0, 200));
+    var seoUrl = String(p.seoUrl || '').trim();
+    if (seoUrl && !/^https?:\/\/[^\s"'<>]+$/i.test(seoUrl)) seoUrl = '';
+    var seoImg = String(p.seoImage || '').trim();
+    seoImg = safeImg(seoImg);
+    var seoRobots = p.seoRobots === 'noindex' ? 'noindex,nofollow' : 'index,follow';
     var accent = safeCssColor(p.accent);
     // 首帧之前就要把 .wr-intro 挂上，否则页面会先闪一下再被幕布盖住
     var headJs = [];
@@ -13224,10 +13713,19 @@
       '<title>' + title + '</title>\n' +
       favTags +
       '<meta name="description" content="' + desc + '">\n' +
+      (seoKw ? '<meta name="keywords" content="' + seoKw + '">\n' : '') +
+      '<meta name="robots" content="' + seoRobots + '">\n' +
+      (seoUrl ? '<link rel="canonical" href="' + esc(seoUrl) + '">\n' : '') +
       '<meta name="theme-color" content="' + accent + '">\n' +
       '<meta property="og:type" content="website">\n' +
       '<meta property="og:title" content="' + title + '">\n' +
       '<meta property="og:description" content="' + desc + '">\n' +
+      (seoUrl ? '<meta property="og:url" content="' + esc(seoUrl) + '">\n' : '') +
+      (seoImg ? '<meta property="og:image" content="' + esc(seoImg) + '">\n' : '') +
+      '<meta name="twitter:card" content="' + (seoImg ? 'summary_large_image' : 'summary') + '">\n' +
+      '<meta name="twitter:title" content="' + title + '">\n' +
+      '<meta name="twitter:description" content="' + desc + '">\n' +
+      (seoImg ? '<meta name="twitter:image" content="' + esc(seoImg) + '">\n' : '') +
       '<meta name="generator" content="WR Studio">\n' +
       '<style>\n' +
       '*,*::before,*::after{box-sizing:border-box}\n' +
@@ -13924,6 +14422,7 @@
         var act = tool.getAttribute('data-act');
         if (act === 'del') deleteBlock(id);
         else if (act === 'dup') duplicateBlock(id);
+        else if (act === 'lock') toggleLock(id);
         else if (act === 'up') moveBlock(id, -1);
         else if (act === 'down') moveBlock(id, 1);
         else if (act === 'layer') toggleLayer(id);
@@ -13935,9 +14434,36 @@
       // 搜索框在画布里只预览样式，不真的提交到外部站点
       e.preventDefault();
     });
+    // 有些浏览器会把拖拽源判给外层可拖的 .b-block，这里额外记一笔按下位置兜底
+    var stylePress = null;
+    $('#canvas').addEventListener('pointerdown', function (e) {
+      var h = e.target.closest ? e.target.closest('[data-style-drag]') : null;
+      stylePress = h ? h.closest('.b-block') : null;
+    }, true);
+    document.addEventListener('pointerup', function () { stylePress = null; }, true);
     $('#canvas').addEventListener('dragstart', function (e) {
+      // 从工具条的 ◧ 手柄起手 = 搬这一块的样式，不是搬模块本身
+      var styleHandle = e.target.closest ? e.target.closest('[data-style-drag]') : null;
+      var styleBlock = styleHandle ? styleHandle.closest('.b-block') : stylePress;
+      if (styleBlock) {
+        var sb = styleBlock;
+        if (sb) {
+          setPayload(e, { kind: 'style', id: sb.getAttribute('data-id') });
+          startStyleDrag({ id: sb.getAttribute('data-id') });
+          sb.classList.remove('dragging');
+          // 拖影用整块模块，让人一眼看出「我正在搬这块的样子」
+          try { e.dataTransfer.setDragImage(sb, 24, 18); } catch (err) { }
+          e.stopPropagation();
+          return;
+        }
+      }
       var block = e.target.closest ? e.target.closest('.b-block') : null;
       if (block) {
+        if (isLocked(getBlock(block.getAttribute('data-id')))) {
+          e.preventDefault();
+          toast('这个模块已锁定，解锁后才能拖动', true);
+          return;
+        }
         setPayload(e, { kind: 'move', id: block.getAttribute('data-id') });
         block.classList.add('dragging');
       }
@@ -13965,6 +14491,12 @@
       }
       var mod = e.ctrlKey || e.metaKey;
       if (mod && e.key.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); return; }
+      // 样式复制粘贴：Alt+Shift+C / V（避开系统的 Ctrl+C / V）
+      if (e.altKey && e.shiftKey && selectedId) {
+        var ak = e.key.toLowerCase();
+        if (ak === 'c') { e.preventDefault(); copyStyle(); return; }
+        if (ak === 'v') { e.preventDefault(); pasteStyle(); return; }
+      }
       if (mod && e.key.toLowerCase() === 'y') { e.preventDefault(); redo(); return; }
       if (mod && e.key.toLowerCase() === 'd') { e.preventDefault(); if (selectedId) duplicateBlock(selectedId); return; }
       if (mod && e.key.toLowerCase() === 's') { e.preventDefault(); saveNow(false); return; }
@@ -13989,7 +14521,7 @@
     var raw = null;
     try { raw = localStorage.getItem(STORAGE_KEY); } catch (e) {}
     var restored = loadLocal();
-    bindUI(); bindProps(); bindDrag(); bindResize(); bindLayerDrag(); bindMotion();
+    bindUI(); bindProps(); bindDrag(); bindResize(); bindLayerDrag(); bindMotion(); bindOverlayTools(); bindStyleDrag();
     history = [snapshot()]; hIdx = 0;
     renderAll();
     if (raw && !restored) {
