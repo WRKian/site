@@ -1595,6 +1595,15 @@
       } }
   ];
   ASSETS = ASSETS.concat(DATACOMP).concat(ATOMS);
+  /* 所有组件都能接数据库：给每个组件补一组通用数据字段。
+     容器没有自己的内容；数据列表 / 数据表单 / 图表 / 指标已经有专门的数据设置，不重复加。 */
+  var DB_KEYS = ['dbOn', 'dbTable', 'dbKey', 'dbBase', 'dbLimit', 'dbOrder', 'dbDir', 'dbCols', 'dbEmpty',
+    'dbForm', 'dbFormFields', 'dbFormBtn', 'dbFormOk', 'dbFormErr'];
+  var DB_SKIP = { container: 1, datalist: 1, dataform: 1, chart: 1, metric: 1 };
+  ASSETS.forEach(function (a) {
+    if (DB_SKIP[a.type]) return;
+    DB_KEYS.forEach(function (k) { if (a.fields.indexOf(k) < 0) a.fields.push(k); });
+  });
   var ASSET_MAP = {};
   ASSETS.forEach(function (a) { ASSET_MAP[a.type] = a; });
   /* ---------- TDesign / 博客组件专用字段 ----------
@@ -1704,7 +1713,32 @@
     icSize: { k: 'icSize', label: '图标大小', type: 'range', min: 16, max: 96, unit: 'px' },
     icColor: { k: 'icColor', label: '图标颜色', type: 'color' },
     icBg: { k: 'icBg', label: '底色', type: 'color', hint: '留空只有图标' },
-    icLabel: { k: 'icLabel', label: '图标下文字', type: 'text' }
+    icLabel: { k: 'icLabel', label: '图标下文字', type: 'text' },
+
+    /* ---------- 通用数据绑定：所有组件都能接项目的数据表 ---------- */
+    dbOn: {
+      k: 'dbOn', label: '接数据库', type: 'seg', opts: [['0', '不接'], ['1', '接数据库']],
+      hint: '开启后，这个组件的内容从项目的数据表里读；没填密钥时编辑器显示原来的示例内容'
+    },
+    dbTable: { k: 'dbTable', label: '数据表', type: 'text', hint: '「⚙ 数据」里建的表名，如 article' },
+    dbKey: { k: 'dbKey', label: '接口密钥', type: 'text', hint: '「⚙ 数据 → 数据接口」里生成；留空则导出后仍显示示例内容' },
+    dbBase: { k: 'dbBase', label: '后端地址', type: 'text', hint: '留空 = 同源 /p/项目id/api/data/表名' },
+    dbLimit: { k: 'dbLimit', label: '显示条数', type: 'text', hint: '1–200，默认 6' },
+    dbOrder: { k: 'dbOrder', label: '排序字段', type: 'text', hint: '留空按主键；可填 created_at' },
+    dbDir: { k: 'dbDir', label: '排序方向', type: 'seg', opts: [['desc', '新的在前'], ['asc', '旧的在前']] },
+    dbCols: { k: 'dbCols', label: '字段顺序', type: 'text', hint: '按组件每一列的顺序填表字段，逗号分隔；留空按表字段顺序自动取' },
+    dbEmpty: { k: 'dbEmpty', label: '空数据文案', type: 'text' },
+    dbForm: {
+      k: 'dbForm', label: '附带表单', type: 'seg', opts: [['0', '不带'], ['1', '带独立表单']],
+      hint: '在这个组件下面挂一个提交表单，填完直接写进同一张表，不用再放「数据表单」组件'
+    },
+    dbFormFields: {
+      k: 'dbFormFields', label: '表单字段', type: 'rows', cols: ['字段名', '标签', '类型', '必填'],
+      hint: '类型可填 text / textarea / number / email / date；留空用姓名 + 内容'
+    },
+    dbFormBtn: { k: 'dbFormBtn', label: '按钮文字', type: 'text' },
+    dbFormOk: { k: 'dbFormOk', label: '成功提示', type: 'text' },
+    dbFormErr: { k: 'dbFormErr', label: '失败提示', type: 'text' }
   });
   var FIELD_MAP = {};
   Object.keys(F).forEach(function (k) { FIELD_MAP[k] = F[k]; });
@@ -3844,6 +3878,8 @@
       /* 数据表单 */
       '.wr-df{width:100%;max-width:520px;margin:0 auto;box-sizing:border-box;padding:var(--wr-td-pad,22px);' +
         'border-radius:var(--wr-td-r,12px);background:var(--wr-td-card,#fff);box-shadow:0 2px 14px rgba(20,40,80,.06)}',
+      '.wr-df-attach{max-width:100%;margin:22px auto 0;background:rgba(20,40,80,.035);box-shadow:none;' +
+        'border:1px solid rgba(20,40,80,.08)}',
       '.wr-df-f{display:block;margin-bottom:14px}',
       '.wr-df-l{display:block;margin-bottom:6px;font-size:12.5px;opacity:.72}',
       '.wr-df-l i{font-style:normal;color:#f04438;margin-left:3px}',
@@ -5083,6 +5119,36 @@
     if (b.indexOf('/api/data') >= 0) return b;
     return t ? b + '/api/data/' + encodeURIComponent(t) : b;
   }
+  /* 挂在任意组件下面的独立提交表单：运行时和「数据表单」共用一套 data-wr-form */
+  function dbFormHTML(p, plan, editor) {
+    if (!plan || !plan.table) return '';
+    var ep = dataEndpoint(dbBaseOf(p), plan.table);
+    var rows = rowsOf(p.dbFormFields);
+    if (!rows.length) rows = [['name', '称呼', 'text', '1'], ['content', '内容', 'textarea', '1']];
+    var body = rows.map(function (r) {
+      var fn = String(r[0] || '').trim();
+      var label = String(r[1] || fn);
+      var ty = String(r[2] || 'text').trim().toLowerCase();
+      var need = String(r[3] || '').trim() === '1' || /必填|true|yes/i.test(String(r[3] || ''));
+      var field = ty === 'textarea'
+        ? '<textarea class="wr-df-in" data-wr-field="' + esc(fn) + '" rows="3" placeholder="' + esc(label) + '"' +
+          (need ? ' required' : '') + '></textarea>'
+        : '<input class="wr-df-in" data-wr-field="' + esc(fn) + '" type="' +
+          ({ number: 'number', email: 'email', date: 'date', tel: 'tel', url: 'url' }[ty] || 'text') +
+          '" placeholder="' + esc(label) + '"' + (need ? ' required' : '') + '>';
+      return '<label class="wr-df-f"><span class="wr-df-l">' + esc(label) +
+        (need ? '<i>*</i>' : '') + '</span>' + field + '</label>';
+    }).join('');
+    return '<form class="wr-df wr-df-attach" data-wr-form="1"' +
+      ' data-wr-endpoint="' + esc(ep) + '" data-wr-key="' + esc(plan.token) + '"' +
+      ' data-wr-ok="' + esc(p.dbFormOk || '✓ 已提交，谢谢！') + '"' +
+      ' data-wr-err="' + esc(p.dbFormErr || '提交失败，请稍后再试') + '"' +
+      (editor ? ' onsubmit="return false"' : '') + '>' +
+      body +
+      '<div class="wr-df-foot"><button class="wr-df-btn" type="submit">' +
+      esc(p.dbFormBtn || '提交') + '</button>' +
+      '<span class="wr-df-msg" aria-live="polite"></span></div></form>';
+  }
   /* 卡片外观统一走 CSS 变量，避免每个组件各写一份背景 / 内边距 */
   function tdCardVars(p, defBg, defPadX, defPadY, defRad) {
     var padX = p.cardPadX == null ? defPadX : Number(p.cardPadX);
@@ -5116,6 +5182,20 @@
 
   function blockHTML(b, childrenHTML, editor, parentBlock, animDelay, hostedSticky, layerTarget, hostedBox) {
     var p = b.p, page = state.page;
+    /* 接了数据库、而且表名和密钥都齐了：导出时把列表内容换成一条 {{字段}} 原型，
+       运行时再按真实数据克隆。没有密钥就保持原来的示例内容，导出的页面不会露出占位符。 */
+    var dbPlan = dbBindPlan(b);
+    var dbLive = !!(dbPlan && dbPlan.table && dbPlan.token);
+    var dbSaved = null;
+    if (dbLive && !editor && dbPlan.key) {
+      var dbNames = String(p.dbCols || '').split(/[,，]/).map(function (s) { return s.trim(); }).filter(Boolean);
+      var dbCells = [];
+      for (var dbi = 0; dbi < dbPlan.cols; dbi++) {
+        dbCells.push('{{' + (dbNames[dbi] || String(dbi + 1)) + '}}');
+      }
+      dbSaved = p[dbPlan.key];
+      p[dbPlan.key] = [dbCells.join(' | ')];
+    }
     var W = wrapStyle(b, !!editor, parentBlock, !!hostedBox);
     var inner = '';
     var head = p.title ? '<h2 style="' + css({
@@ -7309,6 +7389,10 @@
       default:
         inner = '<p>未知模块：' + esc(b.type) + '</p>';
     }
+    /* 还原编辑用的示例内容（只在导出时临时换过） */
+    if (dbSaved !== null) p[dbPlan.key] = dbSaved;
+    /* 任意组件都能挂一个独立提交表单，和列表用同一张表 */
+    if (dbLive && String(p.dbForm || '') === '1') inner += dbFormHTML(p, dbPlan, editor);
     // 容器描边，方便在画布上辨认范围（通用边框优先）
     if (b.type === 'container' && p.lineColor && !hasOwnBorder(b)) {
       W += ';border:1px solid ' + safeCssColor(p.lineColor);
@@ -7338,6 +7422,16 @@
     if (cv(p, 'loopFx') === 'typewriter') attrs += ' data-type="1"';
     // 稳定 ID：重新导入时用它把浮层的目标映射回新的模块 ID
     attrs += ' data-wr-id="' + esc(b.id) + '"';
+    // 通用数据绑定：运行时靠这几个属性拉数据、克隆原型
+    if (dbLive && !editor) {
+      attrs += ' data-wr-bind="1"' + (dbPlan.single ? ' data-wr-single="1"' : '') +
+        ' data-wr-endpoint="' + esc(dataEndpoint(dbBaseOf(p), dbPlan.table)) + '"' +
+        ' data-wr-key="' + esc(dbPlan.token) + '"' +
+        ' data-wr-limit="' + esc(String(p.dbLimit || '6')) + '"' +
+        (p.dbOrder ? ' data-wr-order="' + esc(p.dbOrder) + '"' : '') +
+        ' data-wr-dir="' + esc(p.dbDir || 'desc') + '"' +
+        ' data-wr-empty="' + esc(p.dbEmpty || '暂无数据') + '"';
+    }
     // 独立配色 / 主题样式：给 section 打上 data-wr-nobg，退出深色模式的整页统一覆盖
     var roleNow = themeRoleEff(p);
     if (String(cv(p, 'boxColorLock') || '') === '1' || roleNow !== 'auto') attrs += ' data-wr-nobg="1"';
@@ -8556,6 +8650,98 @@
       keys.map(function (k) { return fieldHTML(FIELD_MAP[k], getBlock(selectedId).p[k]); }).join('') +
       '</div>';
   }
+  /* ---------- 通用数据绑定 ----------
+     取组件里第一个「多行」字段当列表数据源。接数据库后，导出页把它换成一条
+     {{字段}} 占位原型，运行时拉数据、克隆原型、按字段替换。 */
+  function dbRowsKeys(b) {
+    var a = b && ASSET_MAP[b.type];
+    if (!a) return [];
+    var out = [];
+    a.fields.forEach(function (k) {
+      if (DB_KEYS.indexOf(k) >= 0) return;
+      var f = FIELD_MAP[k];
+      if (f && f.type === 'rows') out.push(k);
+    });
+    return out;
+  }
+  function dbRowsKey(b) {
+    var keys = dbRowsKeys(b);
+    if (!keys.length) return '';
+    var pick = b && b.p && b.p.dbSlot;
+    return pick && keys.indexOf(pick) >= 0 ? pick : keys[0];
+  }
+  function dbRowsCols(b, key) {
+    var f = rowsFieldFor(b.type, key);
+    return Math.max(1, (f && f.cols ? f.cols.length : 1));
+  }
+  function dbBaseOf(p) {
+    var b = String((p && p.dbBase) || '').trim();
+    if (b) return b;
+    /* 没填后端地址时，按当前打开的项目自动拼 /p/<项目id>，和「⚙ 数据」插组件时一致 */
+    try {
+      var cur = JSON.parse(localStorage.getItem('wr-active-project') || 'null');
+      if (cur && cur.id) return location.origin + '/p/' + cur.id;
+    } catch (e) { }
+    return '';
+  }
+  function dbBindPlan(b) {
+    var p = (b && b.p) || {};
+    if (String(p.dbOn || '') !== '1') return null;
+    var key = dbRowsKey(b);
+    return {
+      key: key, cols: key ? dbRowsCols(b, key) : 0, single: !key,
+      table: String(p.dbTable || '').trim(),
+      token: String(p.dbKey || '').trim(),
+      base: String(p.dbBase || '').trim()
+    };
+  }
+  function dbGroupHTML(b) {
+    var a = ASSET_MAP[b.type];
+    if (!a || a.fields.indexOf('dbOn') < 0) return '';
+    var p = b.p || {};
+    var on = String(p.dbOn || '') === '1';
+    var rowsKey = dbRowsKey(b);
+    var h = '<div class="prop-group"><h3>数据库 · 数据绑定</h3>' +
+      fieldHTML(FIELD_MAP.dbOn, p.dbOn || '0', b.type);
+    if (!on) {
+      h += '<p class="prop-hint">开启后，这个组件' +
+        (rowsKey ? '的 ' + dbRowsCols(b, rowsKey) + ' 列内容' : '下方的表单') +
+        '会从项目的数据表里读，页面结构不用改。表在顶栏「⚙ 数据」里建。</p></div>';
+      return h;
+    }
+    h += fieldHTML(FIELD_MAP.dbTable, p.dbTable, b.type) +
+      fieldHTML(FIELD_MAP.dbKey, p.dbKey, b.type) +
+      fieldHTML(FIELD_MAP.dbBase, p.dbBase, b.type) +
+      fieldHTML(FIELD_MAP.dbLimit, p.dbLimit, b.type) +
+      fieldHTML(FIELD_MAP.dbOrder, p.dbOrder, b.type) +
+      fieldHTML(FIELD_MAP.dbDir, p.dbDir || 'desc', b.type);
+    if (rowsKey) {
+      var colLabels = (rowsFieldFor(b.type, rowsKey).cols || []).join(' / ');
+      var slots = dbRowsKeys(b);
+      if (slots.length > 1) {
+        h += '<div class="prop-field"><label>接哪个列表<span class="opt">这个组件里有 ' + slots.length + ' 个列表</span></label>' +
+          '<select class="prop-select" id="dbSlotSel">' + slots.map(function (k) {
+            return '<option value="' + esc(k) + '"' + (k === rowsKey ? ' selected' : '') + '>' +
+              esc((FIELD_MAP[k] && FIELD_MAP[k].label) || k) + '</option>';
+          }).join('') + '</select></div>';
+      }
+      h += fieldHTML(FIELD_MAP.dbCols, p.dbCols, b.type) +
+        fieldHTML(FIELD_MAP.dbEmpty, p.dbEmpty, b.type) +
+        '<p class="prop-hint">这个组件按 <b>' + esc(colLabels) + '</b> 的顺序填；' +
+        '「字段顺序」留空时，按表里的字段顺序取前 ' + dbRowsCols(b, rowsKey) + ' 个。</p>';
+    } else {
+      h += '<p class="prop-hint">这个组件没有列表。在它的文字或链接里写 <b>{{字段名}}</b>（如 {{title}}），导出后会换成表里第一条记录；也可以只挂下面的提交表单。</p>';
+    }
+    h += fieldHTML(FIELD_MAP.dbForm, p.dbForm || '0', b.type);
+    if (String(p.dbForm || '') === '1') {
+      h += fieldHTML(FIELD_MAP.dbFormFields, p.dbFormFields, b.type) +
+        fieldHTML(FIELD_MAP.dbFormBtn, p.dbFormBtn, b.type) +
+        fieldHTML(FIELD_MAP.dbFormOk, p.dbFormOk, b.type) +
+        fieldHTML(FIELD_MAP.dbFormErr, p.dbFormErr, b.type);
+    }
+    h += '<button type="button" class="common-reset" data-pact="opendb">⚙ 打开数据后台（建表 / 生成密钥）</button></div>';
+    return h;
+  }
   function renderProps() {
     var box = $('#propPanel');
     refreshLayerTargetOpts();
@@ -8580,7 +8766,9 @@
       return;
     }
     var a = ASSET_MAP[b.type];
-    var normalFields = a.fields.filter(function (k) { return SUB_KEYS.indexOf(k) < 0; });
+    var normalFields = a.fields.filter(function (k) {
+      return SUB_KEYS.indexOf(k) < 0 && DB_KEYS.indexOf(k) < 0;
+    });
     var groups = [
       { title: '内容', fields: normalFields.filter(function (k) { return FIELD_MAP[k] && ['rows', 'textarea', 'text', 'code', 'select', 'media', 'film'].indexOf(FIELD_MAP[k].type) >= 0; }) },
       { title: '外观', fields: normalFields.filter(function (k) { return FIELD_MAP[k] && FIELD_MAP[k].type === 'color'; }) },
@@ -8620,6 +8808,7 @@
     html += extraGroupHTML('页脚文字 · 独立设置', extraFields(a, FOOT_KEYS),
       '只改当前页脚的链接与栏目标题。');
     html += groupHTML(groups[1]) + groupHTML(groups[2]);
+    html += dbGroupHTML(b);
     var parent = loc && loc.parentId ? getBlock(loc.parentId) : null;
     var parentLayout = parent && isContainer(parent) ? (parent.p.layout || 'stack') : '';
     if (isStickyNav(b) && loc && loc.parentId) {
@@ -9072,6 +9261,8 @@
     var f = FIELD_MAP[key];
     var val = (f && (f.type === 'range' || f.type === 'number')) ? Number(value) : value;
     b.p[key] = val;
+    /* 这两个开关会决定下面显示哪些子项，切换后立刻重绘面板 */
+    if (key === 'dbOn' || key === 'dbForm') renderProps();
     if (key === 'layerMode') {
       if (val === 'overlay' && !b.p.layerTarget) {
         var lr = findBlock(selectedId, state.blocks, null);
@@ -11796,6 +11987,14 @@
         else setMediaProp(el.getAttribute('data-key'), val, el.hasAttribute('data-media-multi'));
         return;
       }
+      if (el.id === 'dbSlotSel') {
+        var sb = getBlock(selectedId);
+        if (sb) {
+          sb.p.dbSlot = el.value;
+          renderProps(); scheduleCanvasRender(); scheduleHistory(); scheduleSave();
+        }
+        return;
+      }
       var key = el.getAttribute('data-key');
       if (!key) return;
       syncColorRow(el);
@@ -11932,6 +12131,10 @@
         else if (a === 'savecomp') openCompModal();
         else if (a === 'playanim') playBlockAnim(selectedId);
         else if (a === 'openmotion') openMotion();
+        else if (a === 'opendb') {
+          if (window.WRDB) window.WRDB.open();
+          else toast('数据后台要在 python app.py 启动后的页面里用', true);
+        }
         else if (a === 'hoisttop') { moveBlockTo(selectedId, null, 0); toast('已移到页面最外层，吸顶现在对整个页面生效'); }
         else if (a === 'addchild') {
           var selType = $('#nestAddType', box);
@@ -12714,6 +12917,13 @@
         if (!b) return;
         if (b.type === 'datalist') { n.list++; n.any++; }
         if (b.type === 'dataform') { n.form++; n.any++; }
+        /* 通用绑定：表名和密钥都填了才需要运行时脚本 */
+        var bp = dbBindPlan(b);
+        if (bp && bp.table && bp.token) {
+          if (dbRowsKey(b)) n.list++;
+          if (String(b.p.dbForm || '') === '1') n.form++;
+          n.any++;
+        }
         walk(b.children);
       });
     })(state.blocks);
@@ -12766,6 +12976,30 @@
 
       'qa("[data-wr-list]").forEach(load);',
 
+      /* 通用绑定：拿第一条填好的内容当原型，按数据行克隆 */
+      'function vals(row){return Object.keys(row).filter(function(k){return k!=="id"}).map(function(k){return row[k]})}',
+      'function fill(tpl,row){var vs=vals(row);return tpl.replace(/\\{\\{\\s*([\\w\\u4e00-\\u9fa5-]+)\\s*\\}\\}/g,function(m,k){',
+      'var v=row[k]!=null?row[k]:(/^\\d+$/.test(k)?vs[parseInt(k,10)-1]:"");',
+      'v=t(v);if(/^\\s*(javascript|vbscript|data):/i.test(v.replace(/[\\u0000-\\u0020]/g,"")))v="#";',
+      'return esc(v)})}',
+      'function bind(el){var ep=el.getAttribute("data-wr-endpoint")||"",key=el.getAttribute("data-wr-key")||"";',
+      'if(!ep||!key)return;var single=el.getAttribute("data-wr-single")==="1";',
+      'var box=single?null:(el.__box||null),tpl="";',
+      'if(!single){if(!box){var bs=qa("[data-wr-list]",el);for(var bi=0;bi<bs.length;bi++){if(bs[bi].innerHTML.indexOf("{{")>=0){box=bs[bi];break}}}',
+      'if(!box)return;el.__box=box;tpl=el.__tpl||(el.__tpl=box.firstElementChild?box.firstElementChild.outerHTML:"");if(!tpl)return}',
+      'var u=ep+"?key="+encodeURIComponent(key)+"&limit="+(single?"1":encodeURIComponent(el.getAttribute("data-wr-limit")||"6"))',
+      '+(el.getAttribute("data-wr-order")?"&order="+encodeURIComponent(el.getAttribute("data-wr-order")):"")',
+      '+(el.getAttribute("data-wr-dir")?"&dir="+encodeURIComponent(el.getAttribute("data-wr-dir")):"");',
+      'fetch(u,{credentials:"omit"}).then(function(r){return r.json()}).then(function(res){',
+      'if(!res||!res.ok||Object.prototype.toString.call(res.data)!=="[object Array]")return;',
+      'if(single){if(res.data.length)el.innerHTML=fill(el.innerHTML,res.data[0]);return}',
+      'if(!res.data.length){box.innerHTML=\'<div class="wr-dl-empty">\'+esc(el.getAttribute("data-wr-empty")||"暂无数据")+"</div>";return}',
+      'box.innerHTML=res.data.map(function(row){return fill(tpl,row)}).join("");',
+      'qa(".wr-media",box).forEach(function(el){var u=el.textContent.trim();',
+      'if(/^(https?:\\/\\/|\\/)/i.test(u))el.innerHTML=\'<img class="wr-media-img" src="\'+esc(u)+\'" alt="" loading="lazy" decoding="async">\'})',
+      '}).catch(function(){})}',
+      'qa("[data-wr-bind]").forEach(bind);',
+
       'document.addEventListener("submit",function(e){',
       'var f=e.target;',
       'if(!f||!f.getAttribute||!f.getAttribute("data-wr-form"))return;',
@@ -12784,7 +13018,9 @@
       'if(res&&res.ok){say(f.getAttribute("data-wr-ok")||"已提交",true);',
       'qa("[data-wr-field]",f).forEach(function(el){el.value=""});',
       'qa("[data-wr-list]").forEach(function(el){',
-      'if(el.getAttribute("data-wr-endpoint")===ep)load(el)})}',
+      'if(el.getAttribute("data-wr-endpoint")===ep)load(el)});',
+      'qa("[data-wr-bind]").forEach(function(el){',
+      'if(el.getAttribute("data-wr-endpoint")===ep)bind(el)})}',
       'else{say((res&&res.msg)||f.getAttribute("data-wr-err")||"提交失败",false)}',
       '}).catch(function(){if(btn)btn.disabled=false;say(f.getAttribute("data-wr-err")||"提交失败",false)})',
       '});'
@@ -13778,6 +14014,16 @@
   try {
     window.__wrSite = {
       getProject: function () { return JSON.parse(JSON.stringify(state)); },
+      /* 给自动化测试 / 外部集成用：直接拿到当前导出结果 */
+      exportHTML: function () { return exportHTML(); },
+      dbPanel: function (type, p) {
+        return dbGroupHTML({ type: type, p: p || { dbOn: '1', dbTable: 'article', dbKey: 'k' } });
+      },
+      components: function () {
+        return ASSETS.map(function (a) {
+          return { type: a.type, label: a.label, db: a.fields.indexOf('dbOn') >= 0, rows: dbRowsKeys({ type: a.type }) };
+        });
+      },
       loadProject: function (data) {
         var clean = sanitizeProject(data);
         if (!clean) return false;

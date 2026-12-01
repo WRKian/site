@@ -413,6 +413,8 @@
       <li>结构页能加字段、删表；数据页可以直接录几条、改、删，改完页面上的数据列表立刻能看到</li>
       <li><b>⤓ 导出后端</b>：把整套表结构、现有数据、接口密钥打成一个 Flask + SQLite 后端包。解压、<code>pip install -r requirements.txt</code>、<code>python app.py</code> 就能跑，把网页也放进去，数据完全在你自己服务器上（包里有 README 和改名脚本）</li>
       <li>总览页最下面有 <b>⚠ 删库</b>：<b>清空数据</b>只删行、表结构和密钥都留着；<b>删除整个数据库</b>要输入项目名二次确认，会连表带接口一起删，<b>不能撤销</b>。删之前建议先「⤓ 导出后端」备份</li>
+      <li>不止「数据列表」：任意组件选中后，属性面板最下面的 <b>数据库 · 数据绑定</b> 都能接表。卡片 / 图文 / FAQ 这类有列表的组件按行自动填充；标题、段落、按钮、图片这类单块组件，在文字或链接里写 <code>{{字段名}}</code>，导出后换成第一条记录</li>
+      <li>同一个面板里的 <b>附带表单</b> 可以给任意组件挂一个独立提交表单，填完写进同一张表；提交成功后，页面上接口相同的内容会自动刷新。没填密钥时组件保持示例内容，不会露出占位符</li>
       <li>手机或窄窗口下，数据表列表会收成顶部一条，字段改成两列排布</li>
       <li>更完整的步骤、字段类型、接口参数和常见问题，见 <a href="dbguide.html" target="_blank" rel="noopener">数据库使用教程</a>（数据面板右上角「? 教程」也能打开）</li>
     </ul>
@@ -467,9 +469,9 @@
 
 <script src="media.js"></script>
 <script src="templates.js"></script>
-<script src="app.js?v=20261130b"></script>
+<script src="app.js?v=20261130c"></script>
 <script src="portal.js?v=20261123"></script>
-<script src="dbstudio.js?v=20261130b"></script>
+<script src="dbstudio.js?v=20261130c"></script>
 <script>
 (function () {
   // 首页「使用模板 / 继续编辑」是通过 localStorage 草稿键传入的；

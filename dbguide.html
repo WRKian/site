@@ -229,6 +229,7 @@ pre i{color:#f0b36b;font-style:normal}
     <a href="#api-post" class="sub">写入数据</a>
     <a href="#api-error" class="sub">错误码</a>
     <a href="#front">3 · 接到页面上</a>
+    <a href="#front-any" class="sub">任意组件接数据</a>
     <a href="#export">4 · 导出独立后端</a>
     <a href="#reset">5 · 删库与重置</a>
     <a href="#faq">6 · 常见问题</a>
@@ -394,6 +395,20 @@ curl "https://你的域名/p/p_a1b2c3/api/data/article?key=KEY&amp;category=前�
         <div class="mini"><b>数据表单</b><span>一行一个字段，格式是「字段名 | 标签 | 类型 | 是否必填」。类型支持文本、多行文本、数字、日期、邮箱。字段名必须和表里完全一致。</span></div>
       </div>
       <div class="note ok"><b>小技巧</b><span>表单提交成功后，同一页面上接口地址相同的「数据列表」会自动刷新，不用手动重载。</span></div>
+
+      <h3 id="front-any">任意组件接数据（不用写代码）</h3>
+      <p>不只是「数据列表」：卡片、图文、作品集、FAQ、时间线、表格、商品墙这些组件都能直接读表。选中组件，属性面板拉到最下面，有一组 <b>数据库 · 数据绑定</b>：</p>
+      <ol class="steps">
+        <li><b>接数据库</b><p>切到「接数据库」，填表名和接口密钥。后端地址留空就自动用当前项目 <code>/p/项目id</code>，页面换域名也不用改。</p></li>
+        <li><b>调条数与排序</b><p>「显示条数」默认 6，「排序字段」可填 <code>created_at</code>，方向选新的在前。</p></li>
+        <li><b>对字段</b><p>组件原来有几列，就按顺序填几个表字段，例如 <code>cover, title, summary</code>；留空则按表里字段顺序自动取。</p></li>
+        <li><b>可选：挂表单</b><p>「附带表单」打开后，这个组件下面会多一个提交表单，填完直接写进同一张表，提交成功后上面的内容自动刷新。</p></li>
+      </ol>
+      <div class="grid2">
+        <div class="mini"><b>有列表的组件</b><span>自动按行复制：表格一行一条、卡片一张一条、FAQ 一问一条。编辑器里看到的是原来的示例，导出后才换成真实数据。</span></div>
+        <div class="mini"><b>单块组件</b><span>标题、段落、按钮、图片这类没有列表的，在文字里写 <code>{{title}}</code>，导出后换成表里第一条记录的字段值；链接、图片地址也能这样写。</span></div>
+      </div>
+      <div class="note warn"><b>没填密钥时</b><span>组件保持你原来填的示例内容，不会露出 <code>{{ }}</code> 占位符，也不会发请求。所以可以先排好版，最后再补密钥。</span></div>
 
       <h3>自己写代码</h3>
       <pre>// 读最新 6 条
