@@ -252,7 +252,11 @@ body.is-layer-drag,body.is-layer-drag .b-block{cursor:grabbing!important;user-se
 .rows-move button:hover{background:rgba(255,138,117,.12);border-color:rgba(255,138,117,.4);color:#ff8a75}
 .rows-cells{display:grid;gap:5px}
 .rows-cells.is-two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.rows-cells.is-three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.rows-cells.is-three.is-wide-first{grid-template-columns:repeat(2,minmax(0,1fr))}
+.rows-cells.is-wide-first>:nth-child(3n+1){grid-column:1 / -1}
 .rows-cell{padding:6px 9px;font-size:12px;border-radius:7px}
+select.rows-cell{width:100%;padding:6px 6px;font-size:11.5px}
 .rows-long{grid-column:1 / -1;min-height:42px;padding:6px 9px;font-size:12px;border-radius:7px}
 .prop-textarea.rows-long{min-height:44px;line-height:1.55}
 .rows-add{width:100%;padding:7px;border:1px dashed rgba(58,210,245,.38);border-radius:8px;background:rgba(58,210,245,.05);color:rgba(58,210,245,.92);font-size:11.5px;cursor:pointer;transition:all .18s}

@@ -41,6 +41,20 @@
   }
 
   /* ---------- 字段定义 ---------- */
+  /* 交互动作清单：弹窗按钮、内嵌按钮、整块触发共用这一份，加动作只改这里 */
+  var ACT_OPTS = [
+    ['', '— 不做事 —'],
+    ['close', '关闭弹窗'],
+    ['link', '打开链接'],
+    ['reveal', '揭开并滚过去'],
+    ['scroll', '滚动过去'],
+    ['pop', '闪一下'],
+    ['toggle', '显示 / 隐藏'],
+    ['copy', '复制文字'],
+    ['share', '分享本页'],
+    ['top', '回到顶部'],
+    ['download', '下载文件']
+  ];
   var F = {
     align: { k: 'align', label: '对齐方式', type: 'seg', opts: [['left', '左'], ['center', '中'], ['right', '右']] },
     color: { k: 'color', label: '文字颜色', type: 'color' },
@@ -164,6 +178,7 @@
     progressItems: { k: 'progressItems', label: '进度', type: 'rows', cols: ['名称', '百分比'] },
     logoItems: { k: 'logoItems', label: '品牌', type: 'rows', cols: ['名称或 Logo', '链接'], mediaRows: true, hint: '第一格填名称或图片，第二格可选填链接' },
     tableData: { k: 'tableData', label: '表格', type: 'rows', cols: ['列 1', '列 2', '列 3'], flexCols: true },
+    tableHead: { k: 'tableHead', label: '表头', type: 'rows', cols: ['列名'], hint: '一行一个表头，顺序和下面的表格列对应' },
     codeText: { k: 'codeText', label: '代码内容', type: 'textarea', rows: 7 },
     codeLang: { k: 'codeLang', label: '语言标签', type: 'text' },
     noticeType: { k: 'noticeType', label: '提示类型', type: 'select', opts: [['info', '信息 蓝'], ['success', '成功 绿'], ['warning', '提醒 橙'], ['danger', '警告 红']] },
@@ -178,7 +193,7 @@
     stars: { k: 'stars', label: '星级', type: 'range', min: 0, max: 5, unit: '星' },
     avatar: { k: 'avatar', label: '头像', type: 'media', hint: '可填 emoji，或上传 / 选择图片' },
     noticeIcon: { k: 'noticeIcon', label: '自定义图标', type: 'media', hint: '留空则按提示类型显示默认符号' },
-    contactIcons: { k: 'contactIcons', label: '三个图标（用 | 分隔）', type: 'media', multi: true, hint: '可填 emoji 或图片；留空用默认符号' },
+    contactIcons: { k: 'contactIcons', label: '三个图标', type: 'rows', cols: ['图标'], mediaRows: true, hint: '一行一个，依次对应电话、邮箱、地址；可填 emoji 或图片，留空用默认符号' },
     role: { k: 'role', label: '身份 / 职位', type: 'text' },
     dateText: { k: 'dateText', label: '日期 / 时间', type: 'text', hint: '如 2026 年 3 月 / Q2' },
     percent: { k: 'percent', label: '进度', type: 'range', min: 0, max: 100, unit: '%' },
@@ -442,7 +457,7 @@
     boxTextDeco: { k: 'boxTextDeco', label: '文字装饰', type: 'seg', opts: [['none', '无'], ['underline', '下划线'], ['line-through', '删除线'], ['overline', '上划线']] },
     /* --- 交互：按下组件触发动作（弹窗 / 显示模块 / 滚动 / 强调） --- */
     trigOn: { k: 'trigOn', label: '触发方式', type: 'seg', opts: [['', '不触发'], ['click', '点击'], ['hover', '悬停']] },
-    trigAct: { k: 'trigAct', label: '触发动作', type: 'select', opts: [['modal', '弹出弹窗'], ['reveal', '显示一个隐藏模块'], ['scroll', '滚动到某个模块'], ['pop', '强调闪动一下'], ['toggle', '显示 / 隐藏切换'], ['link', '跳转链接']] },
+    trigAct: { k: 'trigAct', label: '触发动作', type: 'select', opts: [['modal', '弹出弹窗'], ['reveal', '显示一个隐藏模块'], ['scroll', '滚动到某个模块'], ['pop', '强调闪动一下'], ['toggle', '显示 / 隐藏切换'], ['link', '跳转链接'], ['copy', '复制文字'], ['share', '分享本页'], ['top', '回到顶部'], ['download', '下载文件']] },
     trigTarget: { k: 'trigTarget', label: '目标模块', type: 'select', opts: [] },
     trigModalTitle: { k: 'trigModalTitle', label: '弹窗标题', type: 'text' },
     trigModalBody: { k: 'trigModalBody', label: '弹窗内容', type: 'textarea', rows: 3 },
@@ -451,12 +466,15 @@
     trigModalHref: { k: 'trigModalHref', label: '按钮链接', type: 'text' },
     trigModalSize: { k: 'trigModalSize', label: '弹窗宽度', type: 'seg', opts: [['md', '中 520'], ['lg', '宽 760'], ['full', '全屏']] },
     trigOnce: { k: 'trigOnce', label: '重复触发', type: 'seg', opts: [['0', '每次都触发'], ['1', '只触发一次']] },
-    trigModalBtns: { k: 'trigModalBtns', label: '弹窗按钮组', type: 'textarea', rows: 3, hint: '一行一个：文字 | 动作 | 参数' },
+    trigModalBtns: { k: 'trigModalBtns', label: '弹窗按钮组', type: 'rows', cols: ['按钮文字', '动作', '参数'],
+      colOpts: [null, ACT_OPTS, null], note: modalBtnsHint, wideFirst: true,
+      hint: '一个按钮一行，参数怎么填看下方说明' },
     trigLink: { k: 'trigLink', label: '跳转链接', type: 'text', hint: '动作选「跳转链接」时用' },
+    trigData: { k: 'trigData', label: '动作参数', type: 'text', hint: '复制：填要复制的文字；下载：填文件网址；分享 / 回顶部不用填' },
 
     /* --- 交互：组件里那个按钮 / 链接单独触发（不动整块） --- */
-    iiAct: { k: 'iiAct', label: '内嵌元素动作', type: 'select', opts: [['', '不触发（保持原样）'], ['modal', '弹出弹窗'], ['reveal', '显示一个隐藏模块'], ['scroll', '滚动到某个模块'], ['pop', '强调闪动一下'], ['toggle', '显示 / 隐藏切换'], ['link', '跳转链接']] },
-    iiNth: { k: 'iiNth', label: '作用对象', type: 'number', min: 1, max: 9, hint: '组件里第几个按钮 / 链接，从 1 数起' },
+    iiAct: { k: 'iiAct', label: '内嵌元素动作', type: 'select', opts: [['', '不触发（保持原样）'], ['modal', '弹出弹窗'], ['reveal', '显示一个隐藏模块'], ['scroll', '滚动到某个模块'], ['pop', '强调闪动一下'], ['toggle', '显示 / 隐藏切换'], ['link', '跳转链接'], ['copy', '复制文字'], ['share', '分享本页'], ['top', '回到顶部'], ['download', '下载文件']] },
+    iiNth: { k: 'iiNth', label: '作用对象', type: 'number', min: 1, max: 9, unit: '个', hint: '组件里第几个按钮 / 链接，从 1 数起' },
     iiTarget: { k: 'iiTarget', label: '目标模块', type: 'select', opts: [] },
     iiTitle: { k: 'iiTitle', label: '弹窗标题', type: 'text' },
     iiBody: { k: 'iiBody', label: '弹窗内容', type: 'textarea', rows: 3 },
@@ -464,7 +482,10 @@
     iiHref: { k: 'iiHref', label: '弹窗按钮链接', type: 'text' },
     iiSize: { k: 'iiSize', label: '弹窗宽度', type: 'seg', opts: [['md', '中 520'], ['lg', '宽 760'], ['full', '全屏']] },
     iiOnce: { k: 'iiOnce', label: '重复触发', type: 'seg', opts: [['0', '每次都触发'], ['1', '只触发一次']] },
-    iiBtns: { k: 'iiBtns', label: '弹窗按钮组', type: 'textarea', rows: 3, hint: '一行一个：文字 | 动作 | 参数' },
+    iiBtns: { k: 'iiBtns', label: '弹窗按钮组', type: 'rows', cols: ['按钮文字', '动作', '参数'],
+      colOpts: [null, ACT_OPTS, null], note: modalBtnsHint, wideFirst: true,
+      hint: '一个按钮一行，参数怎么填看下方说明' },
+    iiData: { k: 'iiData', label: '动作参数', type: 'text', hint: '复制：填要复制的文字；下载：填文件网址' },
 
     /* ===================================================================
        新组件字段：设备样机 / 转动品牌墙 / 视频播放器 / 图片轮播 /
@@ -581,7 +602,7 @@
     dlCardBg: { k: 'dlCardBg', label: '卡片背景', type: 'color' },
     /* 社交分享 */
     shareTitle: { k: 'shareTitle', label: '标题', type: 'text' },
-    sharePlatforms: { k: 'sharePlatforms', label: '分享平台', type: 'textarea', rows: 2, hint: '用逗号分隔：微信,微博,QQ,复制链接,X,Facebook' },
+    sharePlatforms: { k: 'sharePlatforms', label: '分享平台', type: 'rows', cols: ['平台名'], hint: '一行一个，如：微信 / 微博 / QQ / 复制链接 / X / Facebook' },
     shareStyle: { k: 'shareStyle', label: '样式', type: 'seg', opts: [['btn', '按钮'], ['icon', '圆形图标']] },
     shareAccent: { k: 'shareAccent', label: '图标颜色', type: 'color' },
     /* 地址 / 门店卡 */
@@ -647,7 +668,7 @@
     trigModalBtn: '', trigModalHref: '', trigModalSize: 'md', trigOnce: '0',
     iiAct: '', iiNth: 1, iiTarget: '', iiTitle: '', iiBody: '', iiBtn: '', iiHref: '',
     iiSize: 'md', iiOnce: '0',
-    trigModalBtns: '', trigLink: '', iiBtns: ''
+    trigModalBtns: '', trigLink: '', trigData: '', iiBtns: '', iiData: ''
   };
   function cv(p, k) {
     var v = p ? p[k] : undefined;
@@ -1046,7 +1067,8 @@
       d: { noticeType: 'info', noticeIcon: '', title: '小提示', text: '导出的 HTML 是纯静态文件，表单为演示用途，不含提交接口。', radius: 12, padY: 20, padX: 24, bg: '' } },
     { type: 'contact', label: '联系信息', ico: '✆', tone: '', g: 'convert',
       fields: ['title', 'phone', 'email', 'address', 'contactIcons', 'cardBg', 'color', 'radius', 'gap', 'bg', 'padY'],
-      d: { title: '联系我们', phone: '400-000-0000', email: 'hello@example.com', address: '中国 · 上海', cardBg: '#f5f8ff', color: '#16233a', radius: 14, gap: 16, align: 'center', padY: 40, padX: 24, bg: '' } },
+      d: { title: '联系我们', phone: '400-000-0000', email: 'hello@example.com', address: '中国 · 上海',
+        contactIcons: [[''], [''], ['']], cardBg: '#f5f8ff', color: '#16233a', radius: 14, gap: 16, align: 'center', padY: 40, padX: 24, bg: '' } },
 
     /* ===== 社区与产品：参考微博 / 知乎 / 豆瓣 / Google / GitHub / 维基 / X / Discord / Awwwards ===== */
     { type: 'hotlist', label: '热搜榜单', ico: '🔥', tone: 'gold', g: 'social',
@@ -1255,7 +1277,7 @@
         dlCardBg: '#ffffff', radius: 14, align: 'left', padY: 28, padX: 24, bg: '#f6f9fc' } },
     { type: 'share', label: '社交分享', ico: '↗', tone: '', g: 'social',
       fields: ['shareTitle', 'sharePlatforms', 'shareStyle', 'shareAccent', 'align', 'padY'],
-      d: { shareTitle: '觉得有用？分享给朋友', sharePlatforms: '微信,微博,QQ,复制链接', shareStyle: 'icon', shareAccent: '#3b82f6',
+      d: { shareTitle: '觉得有用？分享给朋友', sharePlatforms: [['微信'], ['微博'], ['QQ'], ['复制链接']], shareStyle: 'icon', shareAccent: '#3b82f6',
         align: 'center', padY: 32, padX: 24, bg: '' } },
     { type: 'mapcard', label: '地址 / 门店卡', ico: '⌖', tone: '', g: 'show',
       fields: ['mapTitle', 'mapAddress', 'mapPhone', 'mapHours', 'mapLink', 'mapBtn', 'btnStyle', 'btnBg', 'btnColor', 'btnRadius', 'btnPadX', 'btnPadY', 'btnFontSize', 'btnWeight', 'btnShadow', 'mapCardBg', 'radius', 'padY'],
@@ -1698,7 +1720,7 @@
     /* ---- 表格 ---- */
     { type: 'muitable', label: 'MUI 数据表格', ico: '▦', tone: 'violet', g: 'mui',
       fields: ['tableHead', 'tableRows', 'muiAccent', 'radius', 'cardBg', 'color', 'padY', 'padX'],
-      d: { tableHead: '项目 | 状态 | 更新时间 | 金额',
+      d: { tableHead: [['项目'], ['状态'], ['更新时间'], ['金额']],
            tableRows: '落地页改版 | 已完成 | 12-01 14:20 | ¥1,200\n活动报名页 | 进行中 | 12-02 09:05 | ¥800\n品牌官网 | 待确认 | 11-28 18:30 | ¥3,600',
            muiAccent: '', radius: 4, cardBg: '#ffffff', color: '#1c1b1f', padY: 28, padX: 24 } },
 
@@ -1740,9 +1762,11 @@
     DB_KEYS.forEach(function (k) { if (a.fields.indexOf(k) < 0) a.fields.push(k); });
   });
   /* 交互触发：所有组件都能挂（容器也行，点了容器等于点了里面那块区域） */
-  var II_KEYS = ['iiAct', 'iiNth', 'iiTarget', 'iiTitle', 'iiBody', 'iiBtn', 'iiHref', 'iiSize', 'iiOnce', 'iiBtns'];
+  var II_KEYS = ['iiAct', 'iiNth', 'iiTarget', 'iiTitle', 'iiBody', 'iiBtn', 'iiHref', 'iiSize', 'iiOnce',
+    'iiBtns', 'iiData'];
   var TRIG_KEYS = ['trigOn', 'trigAct', 'trigTarget', 'trigModalTitle', 'trigModalBody', 'trigModalImg',
-    'trigModalBtn', 'trigModalHref', 'trigModalSize', 'trigOnce', 'trigModalBtns', 'trigLink'].concat(II_KEYS);
+    'trigModalBtn', 'trigModalHref', 'trigModalSize', 'trigOnce', 'trigModalBtns', 'trigLink',
+    'trigData'].concat(II_KEYS);
   ASSETS.forEach(function (a) {
     TRIG_KEYS.forEach(function (k) { if (a.fields.indexOf(k) < 0) a.fields.push(k); });
   });
@@ -2979,7 +3003,7 @@
   }
   function itemRows(v) {
     return rowsOf(v).map(function (c) {
-      return { a: c[0] || '', b: c[1] || '', c: c.slice(2).join(' | ') || '' };
+      return { a: c[0] || '', b: c[1] || '', c: c.slice(2).join(' ') || '' };
     });
   }
   var PLACEHOLDER_IMG = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(
@@ -3031,7 +3055,14 @@
   }
   /* 社交分享：返回平台按钮数组 [{name,glyph,href,act}]，href=# 的用 data-act 交给脚本 */
   function shareButtons(raw) {
-    var names = String(raw || '').split(/[,，、]/).map(function (s) { return s.trim(); }).filter(Boolean);
+    // 新数据一行一个平台；老数据（逗号写在一行）继续兼容
+    var names = [];
+    rowsOf(raw).forEach(function (r) {
+      String(r[0] || '').split(/[,，、]/).forEach(function (s) {
+        s = s.trim();
+        if (s) names.push(s);
+      });
+    });
     var reg = {
       '微信': ['微', 'wechat'], '微博': ['微博', 'weibo'], 'qq': ['QQ', 'qq'], 'qq空间': ['QZ', 'qzone'],
       'x': ['X', 'x'], 'twitter': ['X', 'x'], 'facebook': ['f', 'facebook'], 'line': ['L', 'line'],
@@ -3064,7 +3095,10 @@
     var flds = (ASSET_MAP[type] && ASSET_MAP[type].fields) || [];
     flds.forEach(function (k) {
       var f = FIELD_MAP[k];
-      if (f && f.type === 'rows' && !Array.isArray(p[k])) p[k] = rowsOf(p[k]);
+      if (!f || f.type !== 'rows') return;
+      // 默认值里的数组是共享引用，必须复制一份；否则改一个组件的行会连带改到别的实例
+      if (!Array.isArray(p[k])) p[k] = rowsOf(p[k]);
+      else p[k] = p[k].map(function (r) { return Array.isArray(r) ? r.slice() : [r]; });
     });
     return p;
   }
@@ -4273,6 +4307,10 @@
       '.wr-modal-btn{display:inline-flex;align-items:center;padding:9px 18px;border-radius:9px;text-decoration:none;' +
         'font-size:13.5px;font-weight:600;background:var(--wr-accent,#3b82f6);color:#fff}',
       '.wr-modal-btn:hover{filter:brightness(1.06)}',
+      '.wr-toast{position:fixed;left:50%;bottom:38px;transform:translate(-50%,14px);background:rgba(20,28,44,.94);' +
+      'color:#fff;font-size:13.5px;line-height:1.5;padding:11px 18px;border-radius:9px;z-index:99999;' +
+      'opacity:0;pointer-events:none;transition:opacity .22s,transform .22s}',
+      '.wr-toast.is-on{opacity:1;transform:translate(-50%,0)}',
       '.wr-modal-btns{display:flex;gap:8px;flex-wrap:wrap;margin-left:auto}',
       '.wr-modal-btn2{display:inline-flex;align-items:center;padding:9px 18px;border-radius:9px;cursor:pointer;' +
       'border:1px solid rgba(20,40,80,.16);background:transparent;color:#1b3b6f;font:inherit;font-weight:600;font-size:13.5px}',
@@ -5646,7 +5684,7 @@
         dbCells.push('{{' + (dbNames[dbi] || String(dbi + 1)) + '}}');
       }
       dbSaved = p[dbPlan.key];
-      p[dbPlan.key] = [dbCells.join(' | ')];
+      p[dbPlan.key] = [dbCells];
     }
     var W = wrapStyle(b, !!editor, parentBlock, !!hostedBox);
     var inner = '';
@@ -5923,7 +5961,7 @@
             background: paint(p.cardBg, '#f5f8ff'), 'border-radius': (p.radius || 0) + 'px', padding: fPadY + 'px ' + fPadX + 'px'
           }) + '">' + mediaHTML(r[0] || '✓', {
             size: fIcon, font: Math.round(fIcon * 0.5), cls: 'wr-feature-ico', radius: 10, fit: 'contain', alt: r[1]
-          }) + '<div><h4 style="font-size:' + fTitle + 'px">' + esc(r[1] || '') + '</h4><p style="font-size:' + fText + 'px">' + esc(r.slice(2).join(' | ')) + '</p></div></div>';
+          }) + '<div><h4 style="font-size:' + fTitle + 'px">' + esc(r[1] || '') + '</h4><p style="font-size:' + fText + 'px">' + esc(r.slice(2).join(' ')) + '</p></div></div>';
         }).join('') + '</div>';
         break;
       }
@@ -5932,7 +5970,7 @@
         inner = head + '<div class="wr-gallery" data-wr-list="galleryItems" style="' + css({
           'grid-template-columns': gridCols(p.cols, 3), gap: (p.gap == null ? 12 : p.gap) + 'px', color: p.color || page.text
         }) + '">' + gRows.map(function (r) {
-          var cap = r.slice(1).join(' | ');
+          var cap = r.slice(1).join(' ');
           return '<figure><img src="' + esc(resolveMedia(r[0]) || PLACEHOLDER_IMG) + '" alt="' + esc(cap) +
             '" loading="lazy" decoding="async" style="' +
             css({ 'border-radius': (p.radius || 0) + 'px' }) + '">' +
@@ -5990,7 +6028,7 @@
           }) +
             '<h4 style="margin:0 0 4px;font-size:' + tTitle + 'px">' + esc(r[1] || '') + '</h4>' +
             '<div style="font-size:12px;opacity:.65;margin-bottom:8px">' + esc(r[2] || '') + '</div>' +
-            '<p style="margin:0;font-size:' + tText + 'px;line-height:1.7;opacity:.75">' + esc(r.slice(3).join(' | ')) + '</p></div>';
+            '<p style="margin:0;font-size:' + tText + 'px;line-height:1.7;opacity:.75">' + esc(r.slice(3).join(' ')) + '</p></div>';
         }).join('') + '</div>';
         break;
       }
@@ -6021,7 +6059,7 @@
           'max-width': '720px', margin: '0 auto'
         }) + '">' + tlRows.map(function (r) {
           return '<div class="wr-tl-item"><div class="wr-tl-date">' + esc(r[0] || '') + '</div>' +
-            '<h4>' + esc(r[1] || '') + '</h4><p>' + esc(r.slice(2).join(' | ')) + '</p></div>';
+            '<h4>' + esc(r[1] || '') + '</h4><p>' + esc(r.slice(2).join(' ')) + '</p></div>';
         }).join('') + '</div>';
         break;
       }
@@ -6111,7 +6149,7 @@
           return '<details' + (p.openFirst === '1' && i === 0 ? ' open' : '') + ' style="' + css({
             background: paint(p.cardBg, '#f5f8ff'), 'border-radius': (p.radius || 0) + 'px'
           }) + '"><summary>' + esc(r[0] || '') + '</summary>' +
-            '<div class="wr-faq-body">' + nl(r.slice(1).join(' | ')) + '</div></details>';
+            '<div class="wr-faq-body">' + nl(r.slice(1).join(' ')) + '</div></details>';
         }).join('') + '</div>';
         break;
       }
@@ -6137,7 +6175,7 @@
         var cItems = [['✆', '电话', p.phone], ['✉', '邮箱', p.email], ['⌖', '地址', p.address]]
           .map(function (x, i) { return { glyph: x[0], label: x[1], val: x[2], idx: i }; })
           .filter(function (x) { return x.val; });
-        var cIcons = String(p.contactIcons || '').split('|').map(function (s) { return s.trim(); });
+        var cIcons = rowsOf(p.contactIcons).map(function (r) { return String(r[0] || '').trim(); });
         inner = head + '<div class="wr-contact wr-cols" style="' + css({
           'grid-template-columns': 'repeat(' + Math.max(1, Math.min(3, cItems.length)) + ',1fr)',
           gap: (p.gap || 16) + 'px', color: p.color || page.text
@@ -8000,7 +8038,7 @@
       }
       case 'muitable': {
         var mtbAcc = muiC(p.muiAccent, '#1976d2');
-        var mtbHead = String(p.tableHead || '').split('|').map(function (x) { return x.trim(); }).filter(Boolean);
+        var mtbHead = rowsOf(p.tableHead).map(function (r) { return String(r[0] || '').trim(); }).filter(Boolean);
         var mtbRows = rowsOf(p.tableRows);
         inner = '<div style="padding:' + (Number(p.padY) || 0) + 'px ' + (Number(p.padX) || 24) + 'px">' +
           '<div class="wr-mui-tablewrap" style="--wr-mui:' + mtbAcc + ';background:' + muiC(p.cardBg, '#ffffff') +
@@ -8179,6 +8217,9 @@
       } else if (tAct === 'link') {
         var tHref = String(cv(p, 'trigLink') || '').trim();
         if (tHref) attrs += ' data-wr-href="' + esc(safeUrl(tHref, '')) + '"';
+      } else if (tAct === 'copy' || tAct === 'download') {
+        var tData = String(cv(p, 'trigData') || '').trim();
+        if (tData) attrs += ' data-wr-data="' + esc(tAct === 'download' ? safeUrl(tData, '') : tData) + '"';
       } else {
         var tTgt = String(cv(p, 'trigTarget') || '');
         if (tTgt) attrs += ' data-wr-target="' + esc(tTgt) + '"';
@@ -8633,9 +8674,22 @@
         var val = r[j] == null ? '' : r[j];
         var attr = ' data-key="' + f.k + '" data-row="' + i + '" data-col="' + j + '"' +
           ' placeholder="' + esc(names[j]) + '" title="' + esc(names[j]) + '"';
-        cells += (f.long === j)
-          ? '<textarea class="prop-textarea rows-cell rows-long"' + attr + ' rows="2" spellcheck="false">' + esc(val) + '</textarea>'
-          : '<input class="prop-input rows-cell"' + attr + ' value="' + esc(val) + '" spellcheck="false">';
+        var opts = f.colOpts && f.colOpts[j];
+        if (opts) {
+          // 有选项的列直接给下拉，省得用户记 close / link 这些英文
+          var hit = false;
+          var ohtml = opts.map(function (o) {
+            var on = String(o[0]) === String(val);
+            if (on) hit = true;
+            return '<option value="' + esc(o[0]) + '"' + (on ? ' selected' : '') + '>' + esc(o[1]) + '</option>';
+          }).join('');
+          if (!hit && val) ohtml += '<option value="' + esc(val) + '" selected>' + esc(val) + '</option>';
+          cells += '<select class="prop-select rows-cell"' + attr + '>' + ohtml + '</select>';
+        } else {
+          cells += (f.long === j)
+            ? '<textarea class="prop-textarea rows-cell rows-long"' + attr + ' rows="2" spellcheck="false">' + esc(val) + '</textarea>'
+            : '<input class="prop-input rows-cell"' + attr + ' value="' + esc(val) + '" spellcheck="false">';
+        }
       }
       var open = rowStyleIsOpen(b, f.k, i);
       var bp = b ? b.p : {};
@@ -8649,7 +8703,7 @@
         (i > 0 ? '<button type="button" data-row-act="up" title="上移">↑</button>' : '') +
         (i < rows.length - 1 ? '<button type="button" data-row-act="down" title="下移">↓</button>' : '') +
         '<button type="button" data-row-act="del" title="删除这一行">✕</button></span></div>' +
-        '<div class="rows-cells' + (cols > 1 ? ' is-two' : '') + '">' + cells + '</div>' +
+        '<div class="rows-cells' + (cols === 2 ? ' is-two' : (cols >= 3 ? ' is-three' + (f.wideFirst ? ' is-wide-first' : '') : '')) + '">' + cells + '</div>' +
         (open ? rowStyleHTML(f, bp, i) : '') + '</div>';
     }).join('');
     var head = '<div class="rows-head"><span>' + (rows.length ? '共 ' + rows.length + ' 行' : '还没有内容') + '</span>' +
@@ -8665,8 +8719,9 @@
         '<input type="file" class="media-file" data-media-file="' + f.k + '" data-media-row="1" accept="image/*" hidden>' +
         '</div>'
       : '';
+    var note = f.note ? (typeof f.note === 'function' ? f.note() : f.note) : '';
     return head + body +
-      '<button type="button" class="rows-add" data-row-act="add">＋ 添加一行</button>' + colTools + mediaTools;
+      '<button type="button" class="rows-add" data-row-act="add">＋ 添加一行</button>' + colTools + mediaTools + note;
   }
   function rowsBoxHTML(f, value) {
     return '<div class="prop-rows" data-rows="' + f.k + '">' + rowsBodyHTML(f, rowsOf(value)) + '</div>';
@@ -8789,7 +8844,7 @@
           '<span class="range-val">' + (Number(v) || f.min) + (f.unit || '') + '</span></div>'; break;
       case 'number':
         ctrl = '<div class="number-row"><input type="number" class="prop-input" data-key="' + f.k + '" min="' + (f.min || 0) + '" max="' + (f.max || 9999) + '" step="10" value="' + (Number(v) || 0) + '">' +
-          '<span class="number-unit">px</span></div>'; break;
+          '<span class="number-unit">' + (f.unit === undefined ? 'px' : f.unit) + '</span></div>'; break;
       case 'seg':
         // 选项多的时候（比如 5 种开场样式）横排会挤成竖着换行，改成两列铺开
         ctrl = '<div class="seg' + (f.opts.length > 4 ? ' is-wrap' : '') + '">' + f.opts.map(function (o) {
@@ -9704,20 +9759,17 @@
   /* MUI elevation 阴影：0 = 无，1~3 = 逐级加深，值越大越"浮" */
   /* 选项留空时 safePaint 会返回空串，直接塞进 var(--wr-mui:) 会让整条声明失效，
      所以这里补一层兜底：空值一律回落到默认色。 */
-  /* 弹窗按钮组：一行一个 "文字 | 动作 | 参数"
-     动作 close / link / reveal / scroll / pop；reveal、scroll 的参数写模块序号（1 起）。 */
+  /* 弹窗按钮组：行编辑器里一格一个字段（文字 / 动作 / 参数）。
+     老项目存的是 "文字 | 动作 | 参数" 字符串，rowsOf 会自动拆成同样的三列。 */
+  var ACT_OK = ACT_OPTS.map(function (o) { return o[0]; }).filter(Boolean);
   function modalBtnList(p, key) {
-    var raw = String(p[key] || '');
     var out = [];
-    raw.split(/\r?\n/).forEach(function (line) {
-      line = String(line).trim();
-      if (!line) return;
-      var parts = line.split('|');
-      var t = String(parts[0] || '').trim();
+    rowsOf(p[key]).forEach(function (r) {
+      var t = String(r[0] == null ? '' : r[0]).trim();
       if (!t) return;
-      var a = String(parts[1] || '').trim().toLowerCase();
-      var v = String(parts[2] || '').trim();
-      if (['close', 'link', 'reveal', 'scroll', 'pop'].indexOf(a) < 0) a = 'close';
+      var a = String(r[1] == null ? '' : r[1]).trim().toLowerCase();
+      var v = String(r[2] == null ? '' : r[2]).trim();
+      if (ACT_OK.indexOf(a) < 0) a = 'close';
       out.push({ t: t, a: a, v: v });
     });
     return out;
@@ -9751,10 +9803,8 @@
       var lab = ASSET_MAP[x.type] ? ASSET_MAP[x.type].label : x.type;
       return (i + 1) + '=' + lab;
     }).join('、');
-    return '<p class="prop-hint">写法：<b>文字 | 动作 | 参数</b>，一行一个按钮。动作可用 ' +
-      'close（关闭）、link（参数填网址）、reveal（揭开后滚过去）、scroll（滚过去）、pop（闪一下）；' +
-      'reveal / scroll 的参数填<b>模块序号</b>：' + (map || '（画布还是空的）') +
-      (list.length > 10 ? ' …' : '') + '</p>';
+    return '<p class="prop-hint">动作选「滚动 / 揭开 / 闪动」时，参数填<b>模块序号</b>：' +
+      (map || '（画布还是空的）') + (list.length > 10 ? ' …' : '') + '</p>';
   }
   function modalBtnsJSON(p, key) {
     var rows = modalBtnList(p, key);
@@ -9762,10 +9812,12 @@
     var out = rows.map(function (r) {
       var v = r.v;
       if (r.a === 'reveal' || r.a === 'scroll') v = resolveTargetRef(v);
-      if (r.a === 'link') v = safeUrl(v, '');
+      if (r.a === 'link' || r.a === 'download') v = safeUrl(v, '');
       return { t: r.t, a: r.a, v: v };
-    }).filter(function (r) { return r.a !== 'link' || r.v; })
-      .filter(function (r) { return (r.a !== 'reveal' && r.a !== 'scroll') || r.v; });
+    }).filter(function (r) {
+      if (r.a === 'link' || r.a === 'download' || r.a === 'reveal' || r.a === 'scroll') return !!r.v;
+      return true;
+    });
     return out.length ? JSON.stringify(out) : '';
   }
   function muiC(v, fb) { return safePaint(v, '') || fb; }
@@ -9796,6 +9848,9 @@
     } else if (act === 'link') {
       var lh = String(p.iiHref || '').trim();
       if (lh) a += ' data-wr-href="' + esc(safeUrl(lh, '')) + '"';
+    } else if (act === 'copy' || act === 'download') {
+      var idt = String(p.iiData || '').trim();
+      if (idt) a += ' data-wr-data="' + esc(act === 'download' ? safeUrl(idt, '') : idt) + '"';
     }
     return a;
   }
@@ -9834,9 +9889,10 @@
         fieldHTML(F.iiHref, p.iiHref || '') +
         fieldHTML(F.iiSize, String(p.iiSize || 'md')) +
         fieldHTML(F.iiBtns, p.iiBtns || '');
-      h += modalBtnsHint();
     } else if (act === 'link') {
       h += fieldHTML(F.iiHref, p.iiHref || '');
+    } else if (act === 'copy' || act === 'download') {
+      h += fieldHTML(F.iiData, p.iiData || '');
     } else if (act === 'reveal' || act === 'scroll' || act === 'toggle') {
       var opts = trigTargetOptions(b.id);
       var cur = String(p.iiTarget || '');
@@ -9874,10 +9930,11 @@
       h += fieldHTML(F.trigModalHref, p.trigModalHref || '');
       h += fieldHTML(F.trigModalSize, String(p.trigModalSize || 'md'));
       h += fieldHTML(F.trigModalBtns, p.trigModalBtns || '');
-      h += modalBtnsHint();
       h += '<p class="prop-hint">弹窗里点遮罩、右上角 ✕、Esc 都能关掉；按钮组里的每个按钮各自带动作。</p>';
     } else if (act === 'link') {
       h += fieldHTML(F.trigLink, p.trigLink || '');
+    } else if (act === 'copy' || act === 'download') {
+      h += fieldHTML(F.trigData, p.trigData || '');
     } else if (act === 'reveal' || act === 'scroll' || act === 'toggle') {
       var opts = trigTargetOptions(b.id);
       var cur = String(p.trigTarget || '');
@@ -10686,6 +10743,23 @@
       return refs.some(function (r) { return t === r || (r.length > 40 && t.indexOf(r) >= 0); });
     }
     function clean(v) {
+      // 行数组：逐格清，保留同一行里用户自己写的文字
+      if (Array.isArray(v)) {
+        var hitArr = false;
+        var out = v.map(function (row) {
+          var cells = Array.isArray(row) ? row : [row];
+          return cells.map(function (c) {
+            var str = String(c == null ? '' : c);
+            refs.forEach(function (r) {
+              if (r.length > 40 && str.indexOf(r) >= 0) { str = str.split(r).join(''); hitArr = true; }
+            });
+            if (isRef(str)) { str = ''; hitArr = true; }
+            return str;
+          });
+        });
+        if (hitArr) n++;
+        return out;
+      }
       if (typeof v !== 'string' || !refs.some(function (r) { return v.indexOf(r) >= 0; })) return v;
       var changed = false;
       var lines = v.split('\n').map(function (line) {
@@ -11116,13 +11190,13 @@
         var cis = ci.getAttribute('src') || ci.currentSrc || '';
         if (isMediaImage(cis) && cis.length < 120000 && ci.getBoundingClientRect().width >= 20) icon = cis;
       }
-      rows.push([(icon || '✓').replace(/\|/g, ''), head.replace(/\|/g, '/'), desc.replace(/\|/g, '/').slice(0, 80)].join(' | '));
+      rows.push([icon || '✓', head, desc.slice(0, 80)]);
     }
     var cs0 = win.getComputedStyle(kids[0]);
     var cbg = impBg(kids[0], win, 0.5);
     var cink = rgbToHex(cs0.color);
     var crad = Math.round(clampNum(parseFloat(cs0.borderRadius), 0, 40));
-    var opt = { items: rows.join('\n'), title: '', align: 'center', padY: 36, padX: 0, cols: Math.min(Math.max(rows.length, 1), 3) };
+    var opt = { items: rows, title: '', align: 'center', padY: 36, padX: 0, cols: Math.min(Math.max(rows.length, 1), 3) };
     if (cbg) opt.cardBg = cbg;
     if (cink) opt.color = cink;
     if (crad) opt.radius = crad;
@@ -11279,7 +11353,7 @@
     var opt = {
       title: '',
       phone: found.phone || '', email: found.email || '', address: found.address || '',
-      contactIcons: [icons.phone || '✆', icons.email || '✉', icons.address || '⌖'].join('|'),
+      contactIcons: [[icons.phone || '✆'], [icons.email || '✉'], [icons.address || '⌖']],
       color: rgbToHex(cs.color) || '#16233a',
       radius: Math.round(clampNum(parseFloat(cs.borderRadius), 0, 40)) || 14,
       gap: Math.round(clampNum(parseFloat(win.getComputedStyle(el).columnGap) || 16, 0, 48)),
@@ -11407,13 +11481,13 @@
       var body = d.querySelector('.wr-faq-body') || d;
       var a = impText(body).replace(/\s+/g, ' ').trim();
       if (!q || !a) return;
-      rows.push(q.replace(/\|/g, '/').slice(0, 60) + ' | ' + a.replace(/\|/g, '/').slice(0, 200));
+      rows.push([q.slice(0, 60), a.slice(0, 200)]);
     });
     if (rows.length < 2) return null;
     var s = win.getComputedStyle(el), cs = win.getComputedStyle(common), fs = win.getComputedStyle(ds[0]);
     var ht = el.querySelector('h1,h2,h3,h4');
     var opt = {
-      faqItems: rows.join('\n'),
+      faqItems: rows,
       title: ht ? impText(ht).replace(/\s+/g, ' ').trim().slice(0, 40) : '',
       openFirst: ds[0].hasAttribute('open') ? '1' : '0',
       color: rgbToHex(cs.color) || rgbToHex(s.color) || '#16233a',
@@ -11452,13 +11526,13 @@
       var ps = Array.prototype.slice.call(c.querySelectorAll('p')).filter(function (p) { return impText(p).replace(/\s/g, '').length > 1; });
       var desc = ps.length ? impText(ps[0]).replace(/\s+/g, ' ').trim().slice(0, 90) : '';
       if (!title || !desc) return null;
-      rows.push([icon || '✓', title.replace(/\|/g, '/'), desc.replace(/\|/g, '/')].join(' | '));
+      rows.push([icon || '✓', title, desc]);
     }
     var s = win.getComputedStyle(el), cs = win.getComputedStyle(cards[0]);
     // 标题是外层 section 里的那个 h2（组件会自己渲染成大标题），别让它再单独出一遍
     var ht = el.querySelector(':scope > h1,:scope > h2,:scope > h3') || el.querySelector('h1,h2,h3');
     var opt = {
-      featureItems: rows.join('\n'),
+      featureItems: rows,
       title: ht ? impText(ht).replace(/\s+/g, ' ').trim().slice(0, 40) : '',
       color: rgbToHex(s.color) || '#16233a',
       radius: Math.round(clampNum(parseFloat(cs.borderRadius), 0, 40)),
@@ -12223,14 +12297,14 @@
       if (!head || head.length > 24) return null;
       var desc = lines.slice(1).join(' ');
       if (!desc) return null;
-      rows.push([icon.replace(/\|/g, ''), head.replace(/\|/g, '/'), desc.replace(/\|/g, '/').slice(0, 80)].join(' | '));
+      rows.push([icon, head, desc.slice(0, 80)]);
     }
     // 卡片的底色 / 文字色 / 圆角也照抄原列表，别让暖色页面里冒出一排冷蓝卡片
     var cs = win.getComputedStyle(lis[0]);
     var cbg = impBg(lis[0], win, 0.5);
     var cink = rgbToHex(cs.color);
     var crad = Math.round(clampNum(parseFloat(cs.borderRadius), 0, 40));
-    var opt = { items: rows.join('\n'), title: '', align: 'center', padY: 36, cols: Math.min(Math.max(rows.length, 1), 3) };
+    var opt = { items: rows, title: '', align: 'center', padY: 36, cols: Math.min(Math.max(rows.length, 1), 3) };
     if (cbg) opt.cardBg = cbg;
     if (cink) opt.color = cink;
     if (crad) opt.radius = crad;
@@ -12660,9 +12734,8 @@
       if (!cardBg) cardBg = impBg(c, win, 0.35);
       if (!cardInk) cardInk = rgbToHex(cs0.color) || '';
       if (!cardRad) cardRad = Math.round(clampNum(parseFloat(cs0.borderTopLeftRadius) || 0, 0, 40));
-      rows.push([src.replace(/\|/g, '%7C'), title.replace(/\|/g, '/').slice(0, 60),
-        date.replace(/\|/g, '/').slice(0, 24), desc.replace(/\|/g, '/').slice(0, 120),
-        (linkEl && linkEl.getAttribute('href')) || ''].join(' | '));
+      rows.push([src, title.slice(0, 60), date.slice(0, 24), desc.slice(0, 120),
+        (linkEl && linkEl.getAttribute('href')) || '']);
     }
     var cs = win.getComputedStyle(el);
     var tpl = String(cs.gridTemplateColumns || '');
@@ -12670,7 +12743,7 @@
     if (!cols) cols = Math.min(cards.length, 3);
     var pad = impPadOf(el, win);
     return makeImp('posts', {
-      title: '', postItems: rows.join('\n'), postCols: String(Math.min(Math.max(cols, 1), 4)),
+      title: '', postItems: rows, postCols: String(Math.min(Math.max(cols, 1), 4)),
       postCardBg: cardBg || '#ffffff', postImgH: imgH || 160,
       radius: cardRad || 14, color: cardInk || '',
       align: /center/.test(cs.textAlign) ? 'center' : 'left',
@@ -13326,6 +13399,8 @@
       var key = el.getAttribute('data-key');
       if (!key) return;
       syncColorRow(el);
+      // 行编辑器里的下拉：只改这一格，别把整块属性冲成单值
+      if (el.hasAttribute && el.hasAttribute('data-row')) { setRowCell(key, el); return; }
       if (el.tagName === 'SELECT' || el.type === 'color') applyProp(key, el.value, el);
     });
     // 鼠标停在盒模型的某一层上，画布上的同色层跟着亮一下
@@ -14313,7 +14388,7 @@
           }
           close();
           if (item.a === 'close') return;
-          actOn(item.a, byId(item.v || ''));
+          actOn(item.a, (item.a === 'copy' || item.a === 'download') ? (item.v || '') : byId(item.v || ''));
           return;
         }
         if (t && t.closest && t.closest('[data-close]')) {
@@ -14395,9 +14470,64 @@
       t.classList.add('wr-trig-pulse');
       setTimeout(function () { t.classList.remove('wr-trig-pulse'); }, 780);
     }
-    /* 一个动作落到某个模块上：reveal 揭开、toggle 来回切、pop 闪一下、scroll 滚过去 */
+    /* 轻提示：复制成功 / 分享之类给个反馈，1.8 秒后自己消失 */
+    function toast(msg) {
+      var el = document.getElementById('wr-toast');
+      if (!el) {
+        el = document.createElement('div');
+        el.id = 'wr-toast';
+        document.body.appendChild(el);
+      }
+      el.className = 'wr-toast is-on';
+      el.textContent = msg;
+      clearTimeout(el.__wrT);
+      el.__wrT = setTimeout(function () { el.className = 'wr-toast'; }, 1800);
+    }
+    function fallbackCopy(txt) {
+      var ta = document.createElement('textarea');
+      ta.value = txt;
+      ta.setAttribute('readonly', '');
+      ta.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0';
+      document.body.appendChild(ta);
+      ta.select();
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch (err) { ok = false; }
+      document.body.removeChild(ta);
+      toast(ok ? '已复制' : '复制失败，请手动选中');
+    }
+    function copyText(txt) {
+      txt = String(txt || '');
+      if (!txt) { toast('没有要复制的内容'); return; }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).then(function () { toast('已复制'); }, function () { fallbackCopy(txt); });
+      } else { fallbackCopy(txt); }
+    }
+    function downloadFile(url) {
+      if (!url) { toast('没有要下载的文件'); return; }
+      var a = document.createElement('a');
+      a.href = url;
+      a.setAttribute('download', '');
+      a.rel = 'noopener';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+    }
+    /* 一个动作：既可能落到某个模块上，也可能是复制 / 分享这类独立动作 */
     function actOn(act, t) {
-      if (!t || !act) return;
+      if (!act) return;
+      if (act === 'copy') { copyText(t); return; }
+      if (act === 'download') { downloadFile(t); return; }
+      if (act === 'share') {
+        if (navigator.share) {
+          navigator.share({ title: document.title, url: location.href })['catch'](function () { });
+        } else { copyText(location.href); }
+        return;
+      }
+      if (act === 'top') {
+        try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (err) { window.scrollTo(0, 0); }
+        return;
+      }
+      if (!t) return;
       if (act === 'toggle') {
         if (t.hasAttribute('hidden')) {
           t.removeAttribute('hidden');
@@ -14447,7 +14577,8 @@
         if (lh) location.href = lh;
         return;
       }
-      actOn(act, byId(el.getAttribute('data-wr-target') || ''));
+      var dataArg = el.getAttribute('data-wr-data') || '';
+      actOn(act, (act === 'copy' || act === 'download') ? dataArg : byId(el.getAttribute('data-wr-target') || ''));
     }
     var root = document.querySelector('.wr-page');
     if (root) {
