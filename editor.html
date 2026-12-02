@@ -7,7 +7,7 @@
   <meta name="description" content="零依赖的可视化网页制作工具：拖拽素材、实时编辑、一键导出独立 HTML。">
   <link rel="icon" id="wrFavicon" href="favicon-32.png?v=20261125g">
   <link rel="apple-touch-icon" href="apple-touch-icon.png?v=20261125g">
-  <link rel="stylesheet" href="style.css?v=20261202e">
+  <link rel="stylesheet" href="style.css?v=20261202i">
   <link rel="stylesheet" href="portal.css?v=20261125g">
   <style>
     /* 顶栏里的门户入口微调，兼容编辑器原有 topbar */
@@ -51,6 +51,8 @@
 
     <div class="tb-spacer"></div>
 
+    <button class="tb-btn" id="auditBtn" title="发布前体检：SEO、图片、对比度、表单">🩺 体检</button>
+    <button class="tb-btn" id="snapBtn" title="历史版本：随时回到之前的样子">🕘 版本</button>
     <button class="tb-btn" id="motionBtn" title="动效库：进入 / 悬停 / 常驻 / 页面效果">✦ 动效</button>
     <button class="tb-btn" id="previewBtn">◉ 预览</button>
     <button class="tb-btn" id="saveBtn" title="保存到浏览器本地草稿">◇ 本地保存</button>
@@ -170,6 +172,40 @@
 </div>
 
 <!-- ============ 动效库 ============ -->
+<div class="modal snap" id="snapModal" hidden>
+  <div class="modal-head">
+    <div class="modal-title">🕘 版本快照 <span class="modal-sub">存在这台电脑的浏览器里，最多 10 版</span></div>
+    <div class="snap-head-tools">
+      <button class="tb-btn" id="snapNow">＋ 存一份</button>
+    </div>
+    <button class="modal-close" id="closeSnap" aria-label="关闭版本快照">✕</button>
+  </div>
+  <div class="snap-body" id="snapBody"></div>
+</div>
+
+<div class="modal audit" id="auditModal" hidden>
+  <div class="modal-head">
+    <div class="modal-title">🩺 发布体检 <span class="modal-sub">SEO / 内容 / 无障碍 / 体积</span></div>
+    <button class="modal-close" id="closeAudit" aria-label="关闭体检">✕</button>
+  </div>
+  <div class="audit-body" id="auditBody"></div>
+</div>
+
+<div class="modal icon" id="iconModal" hidden>
+  <div class="modal-head">
+    <div class="modal-title">✦ 图标库 <span class="modal-sub" id="iconSub">148 个线性图标 · 中文搜索</span></div>
+    <button class="modal-close" id="closeIcon" aria-label="关闭图标库">✕</button>
+  </div>
+  <div class="icon-pick-body">
+    <div class="icon-tools">
+      <input class="icon-search" id="iconSearch" placeholder="搜图标：箭头 / 购物 / 图表 / 时间 / 咖啡…" spellcheck="false">
+      <span class="icon-count" id="iconCount"></span>
+    </div>
+    <div class="icon-cats" id="iconCats"></div>
+    <div class="icon-grid" id="iconGrid"></div>
+  </div>
+</div>
+
 <div class="modal motion" id="motionModal" hidden>
   <div class="modal-head">
     <div class="modal-title">✦ 动效库 <span class="modal-sub" id="motionSub">点卡片应用到当前模块</span></div>
@@ -241,6 +277,15 @@
       <li><b>拖着套样式</b>：两种拖法 —— ① 选中模块后，按住它工具条上的 <b>◧</b> 直接拖到另一个模块上松手；② 「复制样式」之后，屏幕底部会浮出一块<b>「样式」胶囊</b>，随时拖到任意模块上即可套用（点胶囊本身则套到当前选中的模块）。拖动时画布上所有模块会提示可落，鼠标下那块会亮起来；套错了 <kbd>Ctrl</kbd> + <kbd>Z</kbd> 一步退回，胶囊上的 ✕ 是清空</li>
       <li><b>🔒 锁定</b>：模块工具条或属性面板里都能锁。锁上之后不能拖动、不能拉大小、不能删（<kbd>Delete</kbd> 也会被拦），但仍然可以在右侧改文字和颜色，适合先把导航、页脚固定住再排版面</li>
       <li><b>搜索与分享 · SEO</b>（点空白处 → 页面设置）：可以单独设搜索标题、搜索描述、分享图、关键词、正式网址和收录开关。导出时写成 <code>description</code> / <code>og:*</code> / <code>twitter:card</code> / <code>canonical</code> / <code>robots</code></li>
+    </ul>
+    <h3>设计工具化：图标、形状、配色、字体、版本、体检</h3>
+    <ul class="key-list">
+      <li><b>✦ 图标库</b>（148 个）：选中「图标」组件，点属性面板里的图标按钮或「更换」，弹出图标库。左侧按<b>箭头 / 通用 / 媒体 / 社交 / 商务 / 设备 / 文档 / 位置时间 / 生活 / 技术</b>分类，顶部可以直接搜中文名或英文名（比如「咖啡」「购物」「图表」）。选中的图标会用当前主题色描边，导出后是内联 SVG，不依赖任何图标字体</li>
+      <li><b>◇ 形状与装饰</b>：左侧新增一组。`形状分隔` 有波浪 / 弧形 / 斜切 / 三角 / 书页 / 锯齿 / 阶梯 / 撕纸 8 种，颜色、高度、透明度、左右翻转都能调，用来切分深浅区块；`装饰形状` 有有机色块 / 圆环 / 弧 / 网格 / 点阵 / 放射线 / 四角星 / 波浪线 8 种，适合放在标题旁或空白处当点缀</li>
+      <li><b>品牌色板</b>：页面设置里可以维护一组品牌色（最多 16 个）。维护好之后，<b>每个颜色字段下面都会出现这一排小色块</b>，点一下就套用，不用反复复制色值。下面还有 6 套「整套配色」（海盐蓝 / 森林绿 / 日落橙 / 墨黑金 / 莓果紫 / 奶油灰），点一下会把页面背景、文字、强调色一起换掉</li>
+      <li><b>字体方案</b>：页面设置里可以分别选<b>正文字体</b>和<b>标题字体</b>（现代无衬线 / 衬线宋体 / 楷体 / 圆润 / 等宽），再调标题字重和字间距。下面有一行实时示例，改完立刻能看到字形变化。全部用系统字体栈，导出的单文件离线也不会掉字</li>
+      <li><b>🕘 版本</b>：顶栏按钮。每 4 分钟自动留一版（内容没变就不存），也可以手动「存一份」。列表里能看到时间、页面名、模块数、体积，点<b>恢复</b>就能回到那一版；恢复前会先把当前状态存一版，不会丢东西。快照存在本机浏览器，最多 10 版</li>
+      <li><b>🩺 体检</b>：导出前点一下，按 <b>SEO / 内容 / 无障碍 / 体积</b> 检查一遍：页面名、描述长度、搜索标题、canonical、正文对比度、强调色对比度、图片 alt、空模块、表单有没有接数据库、内联图片体积、模块数量、导航与行动入口。每项都给出具体数字和修改建议，能定位的直接跳到那个模块，报告可以一键复制</li>
     </ul>
     <h3>快捷键</h3>
     <ul class="key-list">
@@ -508,7 +553,7 @@
 
 <script src="media.js"></script>
 <script src="templates.js"></script>
-<script src="app.js?v=20261202f"></script>
+<script src="app.js?v=20261202i"></script>
 <script src="portal.js?v=20261123"></script>
 <script src="dbstudio.js?v=20261130g"></script>
 <script>
