@@ -1978,6 +1978,14 @@ _project_data.init(app, db=db, Project=Project, ok=ok, fail=fail, body=body,
                    now_ms=now_ms, q=_q, short_err=_short_db_error,
                    rate_ok=_wr_rate_ok, db_token=_db_token)
 
+# ---------------------------------------------------------------- SEO（搜索引擎收录）
+# robots.txt / sitemap.xml / IndexNow 密钥文件都在这里注册。
+# 必须放在下面的静态兜底路由之前，否则会被 /<path:filename> 抢走。
+import seo as _seo
+
+_seo.init(app)
+
+
 # ---------------------------------------------------------------- 静态资源
 @app.route("/<path:filename>")
 def static_file(filename):

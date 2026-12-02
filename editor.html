@@ -7,7 +7,7 @@
   <meta name="description" content="零依赖的可视化网页制作工具：拖拽素材、实时编辑、一键导出独立 HTML。">
   <link rel="icon" id="wrFavicon" href="favicon-32.png?v=20261125g">
   <link rel="apple-touch-icon" href="apple-touch-icon.png?v=20261125g">
-  <link rel="stylesheet" href="style.css?v=20261130f">
+  <link rel="stylesheet" href="style.css?v=20261130g">
   <link rel="stylesheet" href="portal.css?v=20261125g">
   <style>
     /* 顶栏里的门户入口微调，兼容编辑器原有 topbar */
@@ -223,6 +223,17 @@
       <li><b>◫ 画布叠层</b>打开后，画布上选中的模块也会画出同样配色的四层；鼠标停在面板某一层上，画布上对应那层会加亮，方便确认「这点空隙到底是谁留的」。画布顶栏也有一个「◫ 叠层」开关</li>
       <li>画布顶栏的「▦ 栅格」会叠一层 12 栏参考线，用来对齐卡片宽度和间距；只在编辑器里显示，不会导出</li>
       <li><b>↺ 复位</b>把这块手动设的留白全部清掉，回到组件自带的间距</li>
+    </ul>
+    <h3>交互：按下组件就触发</h3>
+    <ul class="key-list">
+      <li>选中任意组件，属性面板里有一组 <b>「交互 · 按下触发」</b>：把「触发方式」切成 <b>点击</b> 或 <b>悬停</b>，再选一个动作。设置过触发的组件，画布上会挂一个 <b>⚡ 点击 · 弹窗</b> 的小标</li>
+      <li><b>弹出弹窗</b>：填标题、内容（一行一段）、配图、按钮文字和链接。弹窗宽度可选 中 520 / 宽 760 / 全屏；点遮罩、右上角 ✕、Esc 都能关。按钮留空就只有一个「关闭」；按钮填了链接会新窗口打开，不填则点一下关闭</li>
+      <li><b>显示一个隐藏模块</b>：选一个目标模块，导出时它默认是隐藏的，点了触发就带着上滑淡入出现，并自动滚到它。适合「点开看详情」「展开更多内容」——把详情写成普通模块放在页面下方，再让按钮去揭示它</li>
+      <li><b>滚动到某个模块</b>：点了平滑滚到目标（导航、目录跳转常用）</li>
+      <li><b>强调闪动一下</b>：目标模块闪一圈光，用来做「点这里看上面」的提示</li>
+      <li><b>只触发一次</b>：切成「只触发一次」后，同一次浏览里点过就不再响应（比如首次进入的引导弹窗）</li>
+      <li>面板底部有 <b>▶ 在画布里试一下</b>，不用导出就能看效果；但 <b>编辑时点击组件仍然是选中</b>，触发只在预览和导出页生效</li>
+      <li>组件内部的链接 / 按钮 / 输入框保持原来的行为，不会被触发抢走；如果同时设了「整块链接」，触发优先</li>
     </ul>
     <h3>省事的小功能</h3>
     <ul class="key-list">
@@ -497,9 +508,9 @@
 
 <script src="media.js"></script>
 <script src="templates.js"></script>
-<script src="app.js?v=20261130f"></script>
+<script src="app.js?v=20261130g"></script>
 <script src="portal.js?v=20261123"></script>
-<script src="dbstudio.js?v=20261130f"></script>
+<script src="dbstudio.js?v=20261130g"></script>
 <script>
 (function () {
   // 首页「使用模板 / 继续编辑」是通过 localStorage 草稿键传入的；

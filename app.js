@@ -440,6 +440,17 @@
     boxTextAlign: { k: 'boxTextAlign', label: '文字对齐', type: 'seg', opts: [['', '默认'], ['left', '左'], ['center', '中'], ['right', '右'], ['justify', '两端']], hint: '覆盖模块内部的文字对齐，不改变模块自身位置' },
     boxTextIndent: { k: 'boxTextIndent', label: '段落首行缩进', type: 'range', min: 0, max: 4, unit: 'em', hint: '只作用于段落，标题不受影响；中文正文常用 2em' },
     boxTextDeco: { k: 'boxTextDeco', label: '文字装饰', type: 'seg', opts: [['none', '无'], ['underline', '下划线'], ['line-through', '删除线'], ['overline', '上划线']] },
+    /* --- 交互：按下组件触发动作（弹窗 / 显示模块 / 滚动 / 强调） --- */
+    trigOn: { k: 'trigOn', label: '触发方式', type: 'seg', opts: [['', '不触发'], ['click', '点击'], ['hover', '悬停']] },
+    trigAct: { k: 'trigAct', label: '触发动作', type: 'select', opts: [['modal', '弹出弹窗'], ['reveal', '显示一个隐藏模块'], ['scroll', '滚动到某个模块'], ['pop', '强调闪动一下']] },
+    trigTarget: { k: 'trigTarget', label: '目标模块', type: 'select', opts: [] },
+    trigModalTitle: { k: 'trigModalTitle', label: '弹窗标题', type: 'text' },
+    trigModalBody: { k: 'trigModalBody', label: '弹窗内容', type: 'textarea', rows: 3 },
+    trigModalImg: { k: 'trigModalImg', label: '弹窗配图', type: 'media' },
+    trigModalBtn: { k: 'trigModalBtn', label: '按钮文字', type: 'text' },
+    trigModalHref: { k: 'trigModalHref', label: '按钮链接', type: 'text' },
+    trigModalSize: { k: 'trigModalSize', label: '弹窗宽度', type: 'seg', opts: [['md', '中 520'], ['lg', '宽 760'], ['full', '全屏']] },
+    trigOnce: { k: 'trigOnce', label: '重复触发', type: 'seg', opts: [['0', '每次都触发'], ['1', '只触发一次']] },
 
     /* ===================================================================
        新组件字段：设备样机 / 转动品牌墙 / 视频播放器 / 图片轮播 /
@@ -617,7 +628,9 @@
     boxCursor: '', boxPointer: 'auto', boxAriaLabel: '', boxPrintHide: '0',
     boxBgImage: '', boxBgSize: 'cover', boxBgRepeat: 'no-repeat',
     boxBorderStyle: 'solid', boxPadY: 0, boxTextDeco: 'none',
-    boxPadX: 0, boxMarginX: 0, boxTextAlign: '', boxTextIndent: 0, boxPad4: '', boxMargin4: ''
+    boxPadX: 0, boxMarginX: 0, boxTextAlign: '', boxTextIndent: 0, boxPad4: '', boxMargin4: '',
+    trigOn: '', trigAct: 'modal', trigTarget: '', trigModalTitle: '', trigModalBody: '', trigModalImg: '',
+    trigModalBtn: '', trigModalHref: '', trigModalSize: 'md', trigOnce: '0'
   };
   function cv(p, k) {
     var v = p ? p[k] : undefined;
@@ -1606,6 +1619,12 @@
   ASSETS.forEach(function (a) {
     if (DB_SKIP[a.type]) return;
     DB_KEYS.forEach(function (k) { if (a.fields.indexOf(k) < 0) a.fields.push(k); });
+  });
+  /* 交互触发：所有组件都能挂（容器也行，点了容器等于点了里面那块区域） */
+  var TRIG_KEYS = ['trigOn', 'trigAct', 'trigTarget', 'trigModalTitle', 'trigModalBody', 'trigModalImg',
+    'trigModalBtn', 'trigModalHref', 'trigModalSize', 'trigOnce'];
+  ASSETS.forEach(function (a) {
+    TRIG_KEYS.forEach(function (k) { if (a.fields.indexOf(k) < 0) a.fields.push(k); });
   });
   /* 社交组件补「头像 / 标志」：信息流 / 聊天室 / 问答本来就有每条的头像，
      其余几块给一个组件级头像，留空不显示。 */
@@ -3927,6 +3946,47 @@
   }
 
   /* ---------- 数据与图表样式（数据列表 / 数据表单 / 图表 / 指标卡 / 嵌入 / 图标） ---------- */
+  /* 交互触发：弹窗 + 显示 / 强调动画。编辑器和导出页共用同一份 */
+  function trigCSS() {
+    return [
+      '[hidden]{display:none!important}',
+      '.wr-modal{position:fixed;inset:0;z-index:9998;display:flex;align-items:center;justify-content:center;padding:24px;' +
+        'opacity:0;pointer-events:none;transition:opacity .2s ease}',
+      '.wr-modal.is-open{opacity:1;pointer-events:auto}',
+      '.wr-modal-mask{position:absolute;inset:0;background:rgba(8,14,24,.55);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}',
+      '.wr-modal-card{position:relative;width:100%;max-width:520px;max-height:86vh;overflow:auto;box-sizing:border-box;' +
+        'background:#fff;color:#16233a;border-radius:16px;padding:26px 26px 20px;' +
+        'box-shadow:0 30px 80px rgba(0,0,0,.45);transform:translateY(14px) scale(.985);transition:transform .24s cubic-bezier(.2,.7,.3,1)}',
+      '.wr-modal.is-open .wr-modal-card{transform:none}',
+      '.wr-modal.is-lg .wr-modal-card{max-width:760px}',
+      '.wr-modal.is-full .wr-modal-card{max-width:min(1120px,96vw);height:92vh;max-height:92vh}',
+      '.wr-modal-x{position:absolute;right:12px;top:12px;width:30px;height:30px;border:0;border-radius:8px;' +
+        'background:rgba(255,255,255,.9);color:#41506b;font-size:13px;line-height:1;cursor:pointer;z-index:2;' +
+        'box-shadow:0 2px 10px rgba(10,25,50,.18)}',
+      '.wr-modal-x:hover{background:rgba(20,40,80,.13);color:#16233a}',
+      '.wr-modal-title{margin:0 0 10px;font-size:20px;line-height:1.35;padding-right:30px}',
+      '.wr-modal-body p{margin:0 0 10px;font-size:14.5px;line-height:1.75;color:#42536b}',
+      '.wr-modal-body p:last-child{margin-bottom:0}',
+      '.wr-modal-img{margin:0 0 16px;line-height:0}',
+      '.wr-modal-img img{width:100%;display:block;border-radius:10px}',
+      '.wr-modal-foot{display:flex;gap:10px;justify-content:flex-end;align-items:center;margin-top:18px;flex-wrap:wrap}',
+      '.wr-modal-btn{display:inline-flex;align-items:center;padding:9px 18px;border-radius:9px;text-decoration:none;' +
+        'font-size:13.5px;font-weight:600;background:var(--wr-accent,#3b82f6);color:#fff}',
+      '.wr-modal-btn:hover{filter:brightness(1.06)}',
+      '.wr-modal-skip{padding:9px 15px;border:1px solid rgba(20,40,80,.16);border-radius:9px;background:transparent;' +
+        'color:#5b6b84;font-size:13.5px;cursor:pointer}',
+      '.wr-modal-skip:hover{background:rgba(20,40,80,.05)}',
+      'html.wr-modal-open,html.wr-modal-open body{overflow:hidden}',
+      'html.wr-dark .wr-modal-card{background:#141d2c;color:#e8f0ff}',
+      'html.wr-dark .wr-modal-body p{color:#a9bdda}',
+      'html.wr-dark .wr-modal-x{background:rgba(255,255,255,.08);color:#b8c9e2}',
+      'html.wr-dark .wr-modal-skip{border-color:rgba(255,255,255,.16);color:#b8c9e2}',
+      '@keyframes wrTrigIn{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:none}}',
+      '.wr-trig-in{animation:wrTrigIn .52s cubic-bezier(.2,.7,.3,1) both}',
+      '@keyframes wrTrigPulse{0%{box-shadow:0 0 0 0 rgba(58,210,245,.55)}55%{box-shadow:0 0 0 7px rgba(58,210,245,0)}100%{box-shadow:0 0 0 0 rgba(58,210,245,0)}}',
+      '.wr-trig-pulse{animation:wrTrigPulse .78s ease-out}'
+    ];
+  }
   function dataCSS() {
     return [
       /* 数据列表 */
@@ -5027,7 +5087,7 @@
       '.wr-shadow-sm{box-shadow:0 6px 18px rgba(20,40,80,.10)}',
       '.wr-shadow-md{box-shadow:0 12px 32px rgba(20,40,80,.16)}',
       '.wr-shadow-lg{box-shadow:0 20px 52px rgba(20,40,80,.24)}'
-    ].concat(tdCSS()).concat(blogCSS()).concat(structCSS()).concat(dataCSS()).concat(fxCSS());
+    ].concat(tdCSS()).concat(blogCSS()).concat(structCSS()).concat(dataCSS()).concat(trigCSS()).concat(fxCSS());
     // 同一组规则生成两份：导出页按视口宽度、编辑器画布按设备切换
     var mob = [
       ['.wr-nav-inner', 'padding-top:10px;padding-bottom:10px'],
@@ -7538,6 +7598,28 @@
     if (htip) attrs += ' title="' + esc(htip) + '"';
     var alab = String(cv(p, 'boxAriaLabel') || '').trim();
     if (alab) attrs += ' aria-label="' + esc(alab) + '"';
+    // 交互触发：把动作和参数写在 section 上，交给导出页的运行时
+    var tOn = String(cv(p, 'trigOn') || '');
+    if (tOn) {
+      var tAct = String(cv(p, 'trigAct') || 'modal');
+      attrs += ' data-wr-trig="' + esc(tOn) + '" data-wr-act="' + esc(tAct) + '"';
+      if (String(cv(p, 'trigOnce') || '0') === '1') attrs += ' data-wr-once="1"';
+      if (tAct === 'modal') {
+        var mImg = String(cv(p, 'trigModalImg') || '').trim();
+        attrs += ' data-wr-mtitle="' + esc(String(cv(p, 'trigModalTitle') || '')) + '"' +
+          ' data-wr-mbody="' + esc(String(cv(p, 'trigModalBody') || '')).replace(/\n/g, '&#10;') + '"' +
+          ' data-wr-mbtn="' + esc(String(cv(p, 'trigModalBtn') || '')) + '"' +
+          ' data-wr-msize="' + esc(String(cv(p, 'trigModalSize') || 'md')) + '"';
+        if (mImg) attrs += ' data-wr-mimg="' + esc(resolveMedia(mImg)) + '"';
+        var mHref = String(cv(p, 'trigModalHref') || '').trim();
+        if (mHref) attrs += ' data-wr-mhref="' + esc(safeUrl(mHref, '')) + '"';
+      } else {
+        var tTgt = String(cv(p, 'trigTarget') || '');
+        if (tTgt) attrs += ' data-wr-target="' + esc(tTgt) + '"';
+      }
+    }
+    // 被别的模块 reveal 指定的目标：导出时先藏起来
+    if (!editor && exportRevealSet && exportRevealSet[b.id]) attrs += ' hidden data-wr-reveal="1"';
     // 整块链接：铺一层绝对定位的透明 <a> 覆盖整个模块（容器本身不铺，避免挡住子模块点击）。
     // 放进 inner 里，让下方 decorateLinks 统一处理 href 白名单与 target/rel；CSS 里把内部真实
     // 链接 / 按钮抬到更高层级，保证它们仍可点击。
@@ -7619,6 +7701,9 @@
       '<button data-act="del" class="del" title="删除">✕</button>' +
       '</div><span class="b-resize" data-resize="' + b.id + '" title="拖动调整宽度和高度"></span>' +
       (sticky ? '<span class="b-sticky-tag" title="已开启吸顶：滚动画布时此模块固定在顶部">⇅ 吸顶</span>' : '') +
+      (isTrig(b) ? '<span class="b-trig-tag" title="已设置按下触发，预览和导出时生效">⚡ ' +
+        (String(cv(b.p, 'trigOn') || '') === 'hover' ? '悬停' : '点击') + ' · ' +
+        esc(TRIG_LABEL[String(cv(b.p, 'trigAct') || 'modal')] || '触发') + '</span>' : '') +
       '<span class="b-size-tip"></span>' + body + hostHTML + '</div>';
   }
   function renderBlocks(list, editor, parentId) {
@@ -9027,6 +9112,61 @@
       base: String(p.dbBase || '').trim()
     };
   }
+  /* ---------- 交互 · 按下触发 ---------- */
+  var TRIG_LABEL = { modal: '弹窗', reveal: '显示模块', scroll: '滚动', pop: '强调' };
+  function isTrig(b) { return !!String(cv((b || {}).p, 'trigOn') || ''); }
+  /* 目标模块候选：整棵树拍平，子模块按层级缩进，自己不能当目标 */
+  function trigTargetOptions(selfId) {
+    var out = [];
+    (function walk(list, depth) {
+      (list || []).forEach(function (b) {
+        if (!b || b.id === selfId) return;
+        var a = ASSET_MAP[b.type] || {};
+        out.push({ id: b.id, label: new Array(depth + 1).join('· ') + (a.label || b.type) + ' · ' + shortLabel(b).slice(0, 14) });
+        if (b.children && b.children.length) walk(b.children, depth + 1);
+      });
+    })(state.blocks, 0);
+    return out;
+  }
+  function trigGroupHTML(b) {
+    if (!b || !ASSET_MAP[b.type]) return '';
+    var p = b.p || {};
+    var on = String(p.trigOn || '');
+    var act = String(p.trigAct || 'modal');
+    var h = '<div class="prop-group trig-group"><h3>交互 · 按下触发</h3>' +
+      '<p class="common-note">给这个组件挂一个动作：点一下弹出弹窗、显示另一个模块、跳到某处。只在预览和导出页生效，编辑时点击仍然是选中模块。</p>' +
+      fieldHTML(F.trigOn, on);
+    if (!on) return h + '</div>';
+    h += fieldHTML(F.trigAct, act);
+    if (act === 'modal') {
+      h += fieldHTML(F.trigModalTitle, p.trigModalTitle || '');
+      h += fieldHTML(F.trigModalBody, p.trigModalBody || '');
+      h += fieldHTML(F.trigModalImg, p.trigModalImg || '');
+      h += fieldHTML(F.trigModalBtn, p.trigModalBtn || '');
+      h += fieldHTML(F.trigModalHref, p.trigModalHref || '');
+      h += fieldHTML(F.trigModalSize, String(p.trigModalSize || 'md'));
+      h += '<p class="prop-hint">弹窗里点遮罩、右上角 ✕、Esc 都能关掉；配图会等比铺满弹窗宽度。</p>';
+    } else if (act === 'reveal' || act === 'scroll') {
+      var opts = trigTargetOptions(b.id);
+      var cur = String(p.trigTarget || '');
+      if (!opts.length) {
+        h += '<p class="prop-hint">画布里还没有别的模块可以当目标，先加一块要显示的内容。</p>';
+      } else {
+        h += '<div class="prop-field"><label>目标模块' +
+          (act === 'reveal' ? '<span class="opt">导出时默认隐藏，触发后出现</span>' : '<span class="opt">点了平滑滚到它</span>') +
+          '</label><select class="prop-select" data-key="trigTarget">' +
+          '<option value=""' + (cur ? '' : ' selected') + '>— 选一个模块 —</option>' +
+          opts.map(function (o) {
+            return '<option value="' + esc(o.id) + '"' + (o.id === cur ? ' selected' : '') + '>' + esc(o.label) + '</option>';
+          }).join('') + '</select></div>';
+      }
+    } else {
+      h += '<p class="prop-hint">点一下会让这个组件自己闪一下，用来做「点我看这里」的提示。</p>';
+    }
+    h += fieldHTML(F.trigOnce, String(p.trigOnce || '0'));
+    h += '<button type="button" class="common-reset" data-pact="trytrig">▶ 在画布里试一下</button>';
+    return h + '</div>';
+  }
   function dbGroupHTML(b) {
     var a = ASSET_MAP[b.type];
     if (!a || a.fields.indexOf('dbOn') < 0) return '';
@@ -9100,7 +9240,7 @@
     }
     var a = ASSET_MAP[b.type];
     var normalFields = a.fields.filter(function (k) {
-      return SUB_KEYS.indexOf(k) < 0 && DB_KEYS.indexOf(k) < 0;
+      return SUB_KEYS.indexOf(k) < 0 && DB_KEYS.indexOf(k) < 0 && TRIG_KEYS.indexOf(k) < 0;
     });
     var groups = [
       { title: '内容', fields: normalFields.filter(function (k) { return FIELD_MAP[k] && ['rows', 'textarea', 'text', 'code', 'select', 'media', 'film'].indexOf(FIELD_MAP[k].type) >= 0; }) },
@@ -9143,6 +9283,7 @@
     html += extraGroupHTML('页脚文字 · 独立设置', extraFields(a, FOOT_KEYS),
       '只改当前页脚的链接与栏目标题。');
     html += groupHTML(groups[1]) + groupHTML(groups[2]);
+    html += trigGroupHTML(b);
     html += dbGroupHTML(b);
     var parent = loc && loc.parentId ? getBlock(loc.parentId) : null;
     var parentLayout = parent && isContainer(parent) ? (parent.p.layout || 'stack') : '';
@@ -9723,6 +9864,8 @@
       renderProps();
     }
     if (key === 'boxThemeRole') renderProps();
+    // 触发方式 / 动作一变，下面的字段整组换掉，直接重绘面板
+    if (key === 'trigOn' || key === 'trigAct') renderProps();
     scheduleCanvasRender();
     scheduleHistory(); scheduleSave();
   }
@@ -12591,6 +12734,7 @@
           toast(bxmOverlay ? '画布叠层已打开：选中的模块会画出留白色带' : '画布叠层已关闭');
         }
         else if (a === 'bxmReset') resetBxm();
+        else if (a === 'trytrig') tryTrigger(getBlock(selectedId));
         else if (a === 'copystyle') copyStyle();
         else if (a === 'pastestyle') pasteStyle();
         else if (a === 'lock') toggleLock(selectedId);
@@ -13402,6 +13546,201 @@
     })(state.blocks);
     return n;
   }
+  /* ---------- 交互触发：导出页运行时 ----------
+     写成自包含的函数再 toString 内联进导出页，编辑器和导出页共用一份逻辑。
+     触发信息全部写在 section 的 data-wr-* 上，运行时不需要工程快照。 */
+  function wrTriggerRun() {
+    var MODAL = null;
+    function modalEl() {
+      if (MODAL) return MODAL;
+      MODAL = document.createElement('div');
+      MODAL.className = 'wr-modal';
+      MODAL.innerHTML = '<div class="wr-modal-mask" data-close="1"></div>' +
+        '<div class="wr-modal-card" role="dialog" aria-modal="true" aria-label="弹窗">' +
+        '<button class="wr-modal-x" type="button" data-close="1" aria-label="关闭">✕</button>' +
+        '<div class="wr-modal-img" hidden></div>' +
+        '<h3 class="wr-modal-title"></h3>' +
+        '<div class="wr-modal-body"></div>' +
+        '<div class="wr-modal-foot"><a class="wr-modal-btn" hidden></a>' +
+        '<button class="wr-modal-skip" type="button" data-close="1">关闭</button></div>' +
+        '</div>';
+      document.body.appendChild(MODAL);
+      MODAL.addEventListener('click', function (e) {
+        var t = e.target;
+        if (t && t.closest && t.closest('[data-close]')) {
+          e.preventDefault();
+          close();
+        }
+      });
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && MODAL && MODAL.className.indexOf('is-open') >= 0) close();
+      });
+      return MODAL;
+    }
+    function close() {
+      if (!MODAL) return;
+      MODAL.className = 'wr-modal';
+      document.documentElement.classList.remove('wr-modal-open');
+    }
+    function open(cfg) {
+      var m = modalEl();
+      var size = cfg.size === 'lg' || cfg.size === 'full' ? cfg.size : 'md';
+      m.className = 'wr-modal is-' + size;
+      var ti = m.querySelector('.wr-modal-title');
+      ti.textContent = cfg.title || '';
+      ti.hidden = !cfg.title;
+      var im = m.querySelector('.wr-modal-img');
+      im.innerHTML = '';
+      if (cfg.img) {
+        var pic = document.createElement('img');
+        pic.src = cfg.img;
+        pic.alt = '';
+        pic.loading = 'lazy';
+        im.appendChild(pic);
+        im.hidden = false;
+      } else { im.hidden = true; }
+      var bd = m.querySelector('.wr-modal-body');
+      bd.innerHTML = '';
+      String(cfg.body || '').split(/\n+/).forEach(function (line) {
+        if (!line) return;
+        var p = document.createElement('p');
+        p.textContent = line;
+        bd.appendChild(p);
+      });
+      bd.hidden = !cfg.body;
+      var btn = m.querySelector('.wr-modal-btn');
+      if (cfg.btn) {
+        btn.textContent = cfg.btn;
+        if (cfg.href) {
+          btn.href = cfg.href;
+          btn.removeAttribute('data-close');
+          btn.target = '_blank';
+          btn.rel = 'noopener';
+        } else {
+          btn.href = '#';
+          btn.setAttribute('data-close', '1');
+        }
+        btn.hidden = false;
+      } else { btn.hidden = true; }
+      m.className = 'wr-modal is-open is-' + size;
+      document.documentElement.classList.add('wr-modal-open');
+    }
+    function byId(id) {
+      if (!id) return null;
+      return document.querySelector('[data-wr-id="' + id + '"]') || document.querySelector('[data-id="' + id + '"]');
+    }
+    function pulse(t) {
+      t.classList.add('wr-trig-pulse');
+      setTimeout(function () { t.classList.remove('wr-trig-pulse'); }, 780);
+    }
+    function fire(el) {
+      if (!el || !el.getAttribute) return;
+      if (el.getAttribute('data-wr-once') === '1') {
+        if (el.getAttribute('data-wr-done') === '1') return;
+        el.setAttribute('data-wr-done', '1');
+      }
+      var act = el.getAttribute('data-wr-act') || 'modal';
+      if (act === 'modal') {
+        open({
+          title: el.getAttribute('data-wr-mtitle') || '',
+          body: el.getAttribute('data-wr-mbody') || '',
+          img: el.getAttribute('data-wr-mimg') || '',
+          btn: el.getAttribute('data-wr-mbtn') || '',
+          href: el.getAttribute('data-wr-mhref') || '',
+          size: el.getAttribute('data-wr-msize') || 'md'
+        });
+        return;
+      }
+      var t = byId(el.getAttribute('data-wr-target') || '');
+      if (!t) return;
+      if (act === 'reveal' && t.hasAttribute('hidden')) {
+        t.removeAttribute('hidden');
+        t.classList.add('wr-trig-in');
+        setTimeout(function () { t.classList.remove('wr-trig-in'); }, 720);
+      } else if (act === 'pop' || act === 'reveal') {
+        pulse(t);
+      }
+      if (act === 'scroll' || act === 'reveal') {
+        try { t.scrollIntoView({ behavior: 'smooth', block: act === 'reveal' ? 'center' : 'start' }); }
+        catch (err) { t.scrollIntoView(); }
+      }
+    }
+    var root = document.querySelector('.wr-page');
+    if (root) {
+      root.addEventListener('click', function (e) {
+        var el = e.target && e.target.closest ? e.target.closest('[data-wr-trig="click"]') : null;
+        if (!el) return;
+        var hit = e.target;
+        // 组件内部的链接 / 按钮 / 输入框保持原行为，只有整块链接让位给触发
+        if (hit.closest && hit.closest('a,button,input,select,textarea,label,summary') &&
+          !(hit.closest('a.wr-blocklink'))) return;
+        e.preventDefault();
+        fire(el);
+      });
+      root.addEventListener('mouseover', function (e) {
+        var el = e.target && e.target.closest ? e.target.closest('[data-wr-trig="hover"]') : null;
+        if (!el) return;
+        if (e.relatedTarget && el.contains(e.relatedTarget)) return;
+        fire(el);
+      });
+    }
+    return { fire: fire, open: open, close: close };
+  }
+  /* 页面里只要有一处触发就内联脚本 */
+  function trigFlags() {
+    var n = 0;
+    (function walk(list) {
+      (list || []).forEach(function (b) {
+        if (!b) return;
+        if (String(cv(b.p, 'trigOn') || '')) n++;
+        walk(b.children);
+      });
+    })(state.blocks);
+    return { any: n };
+  }
+  /* 导出时「被 reveal 指定」的模块默认隐藏 */
+  function revealTargetSet() {
+    var set = {};
+    (function walk(list) {
+      (list || []).forEach(function (b) {
+        if (!b) return;
+        if (String(cv(b.p, 'trigOn') || '') && String(cv(b.p, 'trigAct') || '') === 'reveal') {
+          var t = String(cv(b.p, 'trigTarget') || '');
+          if (t) set[t] = 1;
+        }
+        walk(b.children);
+      });
+    })(state.blocks);
+    return set;
+  }
+  var exportRevealSet = null;
+  function triggerScript() {
+    return 'var __wrTrig=(' + wrTriggerRun.toString() + ')();';
+  }
+  /* 画布里的「▶ 试一下」：把面板里的设置拼成一份 data-* 交给同一套运行时 */
+  function tryTrigger(b) {
+    if (!b) return;
+    var p = b.p || {};
+    if (!String(p.trigOn || '')) { toast('先把「触发方式」切成点击或悬停', true); return; }
+    var img = String(p.trigModalImg || '');
+    if (img) img = resolveMedia(img);
+    var map = {
+      'data-wr-act': String(p.trigAct || 'modal'),
+      'data-wr-once': String(p.trigOnce || '0'),
+      'data-wr-mtitle': String(p.trigModalTitle || ''),
+      'data-wr-mbody': String(p.trigModalBody || ''),
+      'data-wr-mimg': img,
+      'data-wr-mbtn': String(p.trigModalBtn || ''),
+      'data-wr-mhref': String(p.trigModalHref || ''),
+      'data-wr-msize': String(p.trigModalSize || 'md'),
+      'data-wr-target': String(p.trigTarget || '')
+    };
+    var api = window.__wrTrig || (window.__wrTrig = wrTriggerRun());
+    api.fire({
+      getAttribute: function (k) { return map[k] == null ? null : map[k]; },
+      setAttribute: function (k, v) { map[k] = v; }
+    });
+  }
   function dataScript() {
     var L = ['/*wr-data*/', '(function(){'];
     L.push(
@@ -13674,7 +14013,9 @@
       ? 'Georgia,"Songti SC","SimSun",serif'
       : '-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Segoe UI",sans-serif';
     var out = outputBlocks();
+    exportRevealSet = revealTargetSet();
     var body = renderBlocks(out.list, false, null);
+    exportRevealSet = null;
     var fx = fxFlags();
     lastExportInfo = { hoisted: out.hoisted, sticky: hasStickyNav(out.list), fx: fx };
     var title = esc(String(state.name || '我的网页'));
@@ -13756,6 +14097,7 @@
       (hasAppearance ? '<script>\n' + appearanceScript() + '\n</script>\n' : '') +
       (filmFlags().any ? '<script>\n' + filmScript() + '\n</script>\n' : '') +
       (interactiveFlags().any ? '<script>\n' + interactiveScript(interactiveFlags()) + '\n</script>\n' : '') +
+      (trigFlags().any ? '<script>\n' + triggerScript() + '\n</script>\n' : '') +
       (dataFlags().any ? '<script>\n' + dataScript() + '\n</script>\n' : '') +
       '</body>\n</html>\n';
   }
@@ -14550,6 +14892,9 @@
       exportHTML: function () { return exportHTML(); },
       dbPanel: function (type, p) {
         return dbGroupHTML({ type: type, p: p || { dbOn: '1', dbTable: 'article', dbKey: 'k' } });
+      },
+      trigPanel: function (type, p) {
+        return trigGroupHTML({ id: 'probe', type: type, p: p || { trigOn: 'click', trigAct: 'modal' } });
       },
       components: function () {
         return ASSETS.map(function (a) {

@@ -656,3 +656,11 @@ body.is-style-drag .b-block::after{border:1px dashed rgba(122,224,255,.42)}
 body.is-style-drag .b-block.style-target::after{border:2px dashed #7ae0ff;box-shadow:0 0 0 3px rgba(122,224,255,.22)}
 body.is-style-drag .b-block.style-target > section{filter:brightness(1.04)}
 @media(max-width:1000px){.style-chip{bottom:14px;font-size:11px}}
+
+/* ===== 交互触发标记（画布） ===== */
+.b-trig-tag{display:none;position:absolute;right:4px;top:30px;z-index:6;padding:2px 7px;border-radius:5px;
+  background:rgba(122,224,255,.92);color:#04121c;font-size:10px;font-weight:700;pointer-events:none;white-space:nowrap}
+.b-block.selected > .b-trig-tag{display:block}
+.b-block.is-sticky > .b-trig-tag{top:52px}
+.trig-group .common-note{margin-bottom:10px}
+.trig-group .prop-hint{margin:2px 0 8px}
