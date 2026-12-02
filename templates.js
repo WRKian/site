@@ -142,6 +142,162 @@
         block('newsletter', { subTitle: '订阅更新', subDesc: '有新文章时，第一时间通知你。', bg: '#ecfdf5', padY: 44 }),
         block('footer', { title: '慢读', desc: '一份认真写字的小站。', email: 'hi@slowread.example', bg: '#064e3b' })
       ])
+    },
+    {
+      id: 'restaurant',
+      name: '餐厅 / 咖啡店',
+      category: '餐饮门店',
+      desc: '适合餐厅、咖啡馆、烘焙店。招牌菜单、门店环境、地址与营业时间一页放齐。',
+      tags: ['主视觉', '菜单', '环境', '到店'],
+      color: '#b45309',
+      emoji: '☕',
+      data: proj('山野咖啡', page({ accent: '#b45309', bg: '#fffdf8' }), [
+        block('navbar', { title: '山野咖啡', emoji: '☕', navItems: '首页 | #top\n菜单 | #menu\n空间 | #space\n到店 | #visit', btnText: '在线点单', navCtaHref: '#visit', bg: '#ffffff' }),
+        block('hero', { kicker: 'MOUNTAIN COFFEE', title: '一杯咖啡，一段慢时光', desc: '自家烘焙豆子，手冲与意式都有。窗边有位置，适合发呆。', btnText: '看看菜单', href: '#menu', color: '#fff7ed', bg: 'linear-gradient(135deg,#431407,#b45309)', align: 'center', padY: 90 }),
+        block('heading', { text: '招牌推荐', fontSize: 32, padY: 40, align: 'center' }),
+        block('grid', { items: '☕ | 手冲耶加雪菲 | 花香与柑橘，回甘干净\n🥛 | 焦糖拿铁 | 自家熬的焦糖，甜而不腻\n🥐 | 黄油可颂 | 每天现烤，十点出炉', cols: 3, cardBg: '#ffffff', padY: 36 }),
+        block('gallery', { title: '店里的样子', galleryItems: ' | 靠窗的长桌\n | 吧台与手冲\n | 下午三点的光', padY: 44 }),
+        block('quote', { text: '咖啡不必复杂，好喝就够了。', author: '— 店主', bg: '#ffedd5', padY: 36 }),
+        block('contact', { title: '到店坐坐', phone: '021-0000-0000', email: 'hi@mountaincoffee.example', address: '上海市静安区某路 88 号 1 层', padY: 52 }),
+        block('footer', { title: '山野咖啡', desc: '每天 8:00 - 20:00，节假日不休。', email: 'hi@mountaincoffee.example', bg: '#431407' })
+      ])
+    },
+    {
+      id: 'course',
+      name: '课程招生页',
+      category: '教育培训',
+      desc: '线上或线下课程招生：课程亮点、学习路径、三档价格与常见问题。',
+      tags: ['亮点', '路径', '价格', '问答'],
+      color: '#7c3aed',
+      emoji: '🎓',
+      data: proj('课程招生页', page({ accent: '#7c3aed', bg: '#fbfaff' }), [
+        block('navbar', { title: '设计训练营', emoji: '🎓', navItems: '课程 | #top\n亮点 | #why\n价格 | #price\n问答 | #faq', btnText: '立即报名', navCtaHref: '#price', bg: '#ffffff' }),
+        block('hero', { kicker: '6 周 · 从零到作品集', title: '把想法，做成能拿出手的作品', desc: '每周一个真实项目，从需求拆解到最终交付。学完你会有一套自己的方法，而不只是几个技巧。', btnText: '查看课程方案', href: '#price', color: '#ffffff', bg: 'linear-gradient(135deg,#4c1d95,#7c3aed)', align: 'center', padY: 88 }),
+        block('stats', { title: '', items: '6 | 周系统课程\n12 | 个实战项目\n800+ | 位结业学员', bg: '#f5f3ff', padY: 40 }),
+        block('features', { title: '课程亮点', featureItems: '🎯 | 项目驱动 | 每节课都从一个真实需求出发\n🧩 | 拆解方法 | 教你判断，而不是记住\n👥 | 小组互评 | 每周一次作品点评\n🛠 | 工具清单 | 附赠常用模板与素材库', padY: 44 }),
+        block('heading', { text: '六周怎么走', fontSize: 30, padY: 40, align: 'center' }),
+        block('steps', { stepsItems: '第 1-2 周 | 基础与临摹：把基本功打牢\n第 3-4 周 | 独立项目：从需求到初稿\n第 5 周 | 打磨与反馈：改到能交付\n第 6 周 | 作品集整理与展示', padY: 40 }),
+        block('pricing', { title: '选择你的方案', priceItems: '自学版 | ¥199 | 全部录播课\n社群版 | ¥899 | 录播课 + 每周直播答疑\n私教版 | ¥2999 | 全部内容 + 6 次一对一', padY: 48 }),
+        block('faq', { title: '常见问题', faqItems: '零基础能学吗？ | 可以，前两周就是从零开始。\n需要每天投入多久？ | 建议每天 1 小时，周末多留一点。\n可以退款吗？ | 开课后 7 天内，不满意全额退。', padY: 44 }),
+        block('cta', { title: '这一期只剩 12 个名额', desc: '下一期要等到三个月后。', btnText: '立即占位', href: '#top', bg: '#7c3aed', padY: 52 }),
+        block('footer', { title: '设计训练营', desc: '认真教，也认真陪跑。', email: 'hi@designcamp.example', bg: '#2e1065' })
+      ])
+    },
+    {
+      id: 'booking',
+      name: '预约服务页',
+      category: '本地服务',
+      desc: '美容、维修、咨询等上门或到店服务，含服务项、预约流程与联系方式。',
+      tags: ['服务项', '流程', '预约', '联系'],
+      color: '#0d9488',
+      emoji: '📅',
+      data: proj('预约服务页', page({ accent: '#0d9488', bg: '#f7fdfc' }), [
+        block('navbar', { title: '轻养工作室', emoji: '📅', navItems: '服务 | #top\n流程 | #flow\n价格 | #price\n联系 | #contact', btnText: '立即预约', navCtaHref: '#contact', bg: '#ffffff' }),
+        block('hero', { kicker: 'APPOINTMENT ONLY', title: '提前约个时间，不用排队', desc: '一人一预约，到店即做。全程 60 分钟，不推销、不加项。', btnText: '看看服务', href: '#price', color: '#ffffff', bg: 'linear-gradient(135deg,#134e4a,#0d9488)', align: 'center', padY: 86 }),
+        block('grid', { title: '服务项目', items: '💆 | 肩颈放松 | 60 分钟，久坐人群首选\n🌿 | 全身舒缓 | 90 分钟，含热敷\n🧖 | 深层清洁 | 75 分钟，适合油性肌肤', cols: 3, cardBg: '#ffffff', padY: 44 }),
+        block('steps', { title: '预约流程', stepsItems: '选项目 | 先看看哪个适合你\n约时间 | 微信或电话告诉我们时段\n到店 | 提前 5 分钟到，先做简单沟通\n服务 | 全程不推销，做完即走', padY: 40 }),
+        block('pricing', { title: '价目表', priceItems: '单次体验 | ¥198 | 任选一个项目\n五次卡 | ¥880 | 平均每次 176\n十次卡 | ¥1600 | 平均每次 160', padY: 44 }),
+        block('notice', { noticeType: 'info', title: '预约提醒', text: '周末时段紧张，建议提前 2 天预约；如需改期请提前 4 小时告知。', padY: 28 }),
+        block('contact', { title: '这样找到我们', phone: '138-0000-0000', email: 'hi@qingyang.example', address: '杭州市西湖区某路 12 号 3 层', padY: 52 }),
+        block('footer', { title: '轻养工作室', desc: '周一至周日 10:00 - 21:00，需提前预约。', email: 'hi@qingyang.example', bg: '#134e4a' })
+      ])
+    },
+    {
+      id: 'launch',
+      name: '产品发布页',
+      category: '产品推广',
+      desc: '新产品或新版本发布：卖点、截图、价格、常见问题与行动引导。',
+      tags: ['卖点', '截图', '价格', '问答'],
+      color: '#2563eb',
+      emoji: '🚀',
+      data: proj('产品发布页', page({ accent: '#2563eb', bg: '#ffffff' }), [
+        block('announce', { text: '新版已上线，老用户免费升级', emoji: '🎉', btnText: '看看有什么新的', href: '#why', bg: '#1e3a8a' }),
+        block('navbar', { title: 'FlowNote', emoji: '🚀', navItems: '功能 | #why\n截图 | #shots\n价格 | #price\n问答 | #faq', btnText: '免费开始', navCtaHref: '#price', bg: '#ffffff' }),
+        block('hero', { kicker: 'VERSION 3.0', title: '把笔记、任务和资料，放在一个地方', desc: '不用在五个应用之间来回切换。写下来、拆成任务、随手关联，剩下的交给它。', btnText: '免费试用', href: '#price', color: '#ffffff', bg: 'linear-gradient(135deg,#0f172a,#2563eb)', align: 'center', padY: 92 }),
+        block('features', { title: '这次更新了什么', featureItems: '🔍 | 全局搜索 | 输入一个词，笔记、任务、附件一起找\n🧠 | 智能归类 | 自动把相关内容放到一起\n⚡ | 快了三倍 | 万条笔记也能秒开\n🔗 | 双向链接 | 任何两条内容都能互相关联', padY: 48 }),
+        block('gallery', { title: '界面预览', galleryItems: ' | 主界面\n | 搜索与筛选\n | 移动端', padY: 44 }),
+        block('pricing', { title: '价格', priceItems: '免费版 | ¥0 | 200 条笔记\n专业版 | ¥29/月 | 无限笔记 + 全文搜索\n团队版 | ¥99/人/月 | 协作空间 + 权限管理', padY: 48 }),
+        block('faq', { title: '你可能想问', faqItems: '数据存在哪里？ | 默认加密存放在云端，也可导出到本地。\n支持哪些平台？ | 网页、macOS、Windows、iOS、Android。\n可以从别的工具迁移吗？ | 支持 Notion、Evernote 一键导入。', padY: 44 }),
+        block('cta', { title: '现在开始，三分钟上手', desc: '不用信用卡，免费版一直可用。', btnText: '创建账号', href: '#top', bg: '#2563eb', padY: 52 }),
+        block('footer', { title: 'FlowNote', desc: '一个安静工作的工具。', email: 'hi@flownote.example', bg: '#0f172a' })
+      ])
+    },
+    {
+      id: 'jobs',
+      name: '招聘页',
+      category: '企业商务',
+      desc: '团队招聘：公司介绍、福利、在招职位与投递方式。',
+      tags: ['福利', '职位', '团队', '投递'],
+      color: '#0891b2',
+      emoji: '💼',
+      data: proj('招聘页', page({ accent: '#0891b2', bg: '#f8fdfe' }), [
+        block('navbar', { title: '云岚科技', emoji: '💼', navItems: '关于 | #top\n福利 | #why\n职位 | #jobs\n联系 | #contact', btnText: '投递简历', navCtaHref: '#contact', bg: '#ffffff' }),
+        block('hero', { kicker: 'WE ARE HIRING', title: '和一群认真的人，做点长期的事', desc: '我们做企业数字化工具，不追风口，只把产品做扎实。现在开放 5 个岗位。', btnText: '查看在招职位', href: '#jobs', color: '#ffffff', bg: 'linear-gradient(135deg,#164e63,#0891b2)', align: 'left', padY: 88 }),
+        block('stats', { title: '', items: '38 | 位同事\n5 | 个在招岗位\n4.8 | 员工评分', bg: '#ecfeff', padY: 40 }),
+        block('features', { title: '在这里工作是什么样', featureItems: '🏠 | 远程友好 | 每周可远程 2 天\n🕘 | 弹性工时 | 早 9 晚 6，不打卡\n📚 | 学习预算 | 每人每年 5000 元\n🏥 | 补充医疗 | 覆盖本人与配偶子女', padY: 44 }),
+        block('jobs', { title: '在招职位', jobItems: '前端工程师 | 上海 / 远程 | 20-35K | #contact\n产品经理 | 上海 | 25-40K | #contact\n视觉设计师 | 上海 | 15-25K | #contact\n客户成功 | 上海 | 12-20K | #contact\n实习生（设计） | 上海 | 200/天 | #contact', padY: 40 }),
+        block('quote', { text: '这里没有「老板说了算」，只有「哪个方案更好」。', author: '— 一位工作了三年的同事', bg: '#cffafe', padY: 36 }),
+        block('contact', { title: '投递方式', phone: '021-0000-0000', email: 'jobs@yunlan.example', address: '上海市徐汇区某路 66 号 8 层', padY: 52 }),
+        block('footer', { title: '云岚科技', desc: '把复杂的事，做得简单一点。', email: 'jobs@yunlan.example', bg: '#164e63' })
+      ])
+    },
+    {
+      id: 'photo',
+      name: '摄影作品集',
+      category: '个人主页',
+      desc: '摄影师、插画师的作品展示，大图为主，文字克制。',
+      tags: ['作品', '大图', '极简', '联系'],
+      color: '#1f2937',
+      emoji: '📷',
+      data: proj('摄影作品集', page({ accent: '#1f2937', bg: '#ffffff' }), [
+        block('navbar', { title: 'LIN STUDIO', emoji: '📷', navItems: '作品 | #works\n关于 | #about\n联系 | #contact', btnText: '约拍', navCtaHref: '#contact', bg: '#ffffff' }),
+        block('hero', { kicker: 'PHOTOGRAPHY', title: '光落在对的地方', desc: '人像 · 空间 · 品牌。接上海及周边约拍。', btnText: '看作品', href: '#works', color: '#111827', bg: '#f3f4f6', align: 'left', padY: 96 }),
+        block('gallery', { title: '精选', galleryItems: ' | 午后 · 人像\n | 老洋房 · 空间\n | 咖啡品牌 · 产品\n | 街角 · 纪实', padY: 48 }),
+        block('marquee', { marqueeText: '人像 · 空间 · 品牌 · 纪实 · 商业', padY: 24 }),
+        block('quote', { text: '不摆拍，只等那个刚好发生的瞬间。', author: '— LIN', bg: '#f3f4f6', padY: 36 }),
+        block('contact', { title: '约拍', phone: '139-0000-0000', email: 'hi@linstudio.example', address: '上海市 · 可上门', padY: 52 }),
+        block('footer', { title: 'LIN STUDIO', desc: '人像 / 空间 / 品牌摄影。', email: 'hi@linstudio.example', bg: '#111827' })
+      ])
+    },
+    {
+      id: 'fitness',
+      name: '健身 / 瑜伽馆',
+      category: '本地服务',
+      desc: '健身房、瑜伽馆、舞蹈室：课程介绍、课表、会员价格与体验引导。',
+      tags: ['课程', '课表', '会员', '体验'],
+      color: '#16a34a',
+      emoji: '🧘',
+      data: proj('健身 / 瑜伽馆', page({ accent: '#16a34a', bg: '#f8fdf9' }), [
+        block('navbar', { title: '拾光瑜伽', emoji: '🧘', navItems: '课程 | #class\n课表 | #time\n价格 | #price\n联系 | #contact', btnText: '预约体验', navCtaHref: '#contact', bg: '#ffffff' }),
+        block('hero', { kicker: 'SMALL CLASS', title: '八人小班，每个人都被看见', desc: '不喊口号，不拼强度。跟着呼吸，把身体一点点打开。', btnText: '预约体验课', href: '#price', color: '#ffffff', bg: 'linear-gradient(135deg,#14532d,#16a34a)', align: 'center', padY: 88 }),
+        block('grid', { title: '课程', items: '🧘 | 基础哈他 | 适合零基础，建立身体觉知\n🌊 | 流瑜伽 | 有基础后进阶，节奏更连贯\n🌙 | 阴瑜伽 | 深度放松，缓解久坐僵硬', cols: 3, cardBg: '#ffffff', padY: 44 }),
+        block('table', { title: '本周课表', tableData: '时间 | 周一 | 周三 | 周五\n10:00 | 基础哈他 | 流瑜伽 | 阴瑜伽\n19:00 | 流瑜伽 | 阴瑜伽 | 基础哈他', padY: 40 }),
+        block('pricing', { title: '会员价格', priceItems: '单次 | ¥128 | 任选一节课\n月卡 | ¥880 | 当月不限次\n季卡 | ¥2280 | 送 2 次私教', padY: 44 }),
+        block('testimonial', { text: '练了三个月，腰不疼了，睡觉也踏实了。老师会盯着每个人的动作改。', author: '小林', role: '会员 · 三个月', stars: 5, cardBg: '#ffffff', padY: 44 }),
+        block('cta', { title: '第一次来，先免费体验一节', desc: '带上宽松的衣服就行，垫子我们提供。', btnText: '预约体验', href: '#contact', bg: '#16a34a', padY: 52 }),
+        block('contact', { title: '找到我们', phone: '137-0000-0000', email: 'hi@shiguangyoga.example', address: '南京市鼓楼区某路 9 号 2 层', padY: 48 }),
+        block('footer', { title: '拾光瑜伽', desc: '八人小班，安静练习。', email: 'hi@shiguangyoga.example', bg: '#14532d' })
+      ])
+    },
+    {
+      id: 'nonprofit',
+      name: '公益 / 社团',
+      category: '机构组织',
+      desc: '公益项目、社团、读书会：项目介绍、成果数据、时间线与加入方式。',
+      tags: ['项目', '数据', '时间线', '加入'],
+      color: '#dc2626',
+      emoji: '🤝',
+      data: proj('公益 / 社团', page({ accent: '#dc2626', bg: '#fffbfb' }), [
+        block('navbar', { title: '同行计划', emoji: '🤝', navItems: '关于 | #top\n项目 | #projects\n进展 | #line\n加入 | #join', btnText: '我要加入', navCtaHref: '#join', bg: '#ffffff' }),
+        block('hero', { kicker: 'SINCE 2019', title: '让每个孩子，都有一本自己的书', desc: '我们给乡村小学建图书角，也陪老师一起把阅读课上起来。六年，142 所学校。', btnText: '了解项目', href: '#projects', color: '#ffffff', bg: 'linear-gradient(135deg,#7f1d1d,#dc2626)', align: 'center', padY: 92 }),
+        block('stats', { title: '这些年做成的事', items: '142 | 所乡村学校\n86,000 | 册图书\n310 | 位受训教师', bg: '#fef2f2', padY: 44 }),
+        block('grid', { title: '我们在做什么', items: '📚 | 图书角 | 每校 500 册，按年级配比\n👩‍🏫 | 教师培训 | 每学期两次，线上加线下\n📖 | 阅读课 | 提供教案与共读书单', cols: 3, cardBg: '#ffffff', padY: 44 }),
+        block('timeline', { title: '项目进展', timelineItems: '2019 | 从一所小学开始 | 第一批 300 册图书到位\n2021 | 覆盖 40 所学校 | 第一次教师集训\n2023 | 开出第一门阅读课 | 12 所学校试点\n2026 | 142 所学校 | 正在建设线上共读平台', padY: 44 }),
+        block('quote', { text: '孩子们不是不爱读书，是之前没有书可读。', author: '— 一位乡村教师', bg: '#fee2e2', padY: 36 }),
+        block('newsletter', { subTitle: '每月一封进展信', subDesc: '告诉你在哪里、做了什么、还差什么。不催捐。', bg: '#fef2f2', padY: 44 }),
+        block('contact', { title: '联系我们', phone: '010-0000-0000', email: 'hi@tongxing.example', address: '北京市朝阳区某路 3 号', padY: 48 }),
+        block('footer', { title: '同行计划', desc: '让阅读，成为一件平常的事。', email: 'hi@tongxing.example', bg: '#7f1d1d' })
+      ])
     }
   ];
 

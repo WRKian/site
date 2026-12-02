@@ -50,11 +50,57 @@
     ['scroll', '滚动过去'],
     ['pop', '闪一下'],
     ['toggle', '显示 / 隐藏'],
+    ['focus', '聚焦输入框'],
+    ['media', '播放 / 暂停'],
+    ['submit', '提交表单'],
+    ['toast', '弹出提示'],
+    ['speak', '朗读文字'],
     ['copy', '复制文字'],
     ['share', '分享本页'],
+    ['download', '下载文件'],
+    ['print', '打印 / 存 PDF'],
+    ['fullscreen', '切换全屏'],
     ['top', '回到顶部'],
-    ['download', '下载文件']
+    ['bottom', '滚动到底部'],
+    ['back', '返回上一页'],
+    ['reload', '刷新页面']
   ];
+  /* 不需要额外字段的动作，给一句说明就够了 */
+  var ACT_HINT = {
+    pop: '点一下这个组件会自己闪一下，用来做「点我看这里」的提示。',
+    top: '点了平滑滚到页面顶部。',
+    bottom: '点了平滑滚到页面最底部。',
+    print: '点了打开浏览器打印面板，可以直接存成 PDF。',
+    back: '点了回到上一页；没有历史记录时给个提示。',
+    reload: '点了重新加载当前页面。',
+    fullscreen: '点了在整屏和普通模式之间切换。'
+  };
+  /* 需要选目标模块的动作：提示文案不一样 */
+  var TGT_TIP = {
+    reveal: ['导出时默认隐藏，触发后出现', '— 选一个要显示出来的模块 —'],
+    scroll: ['点了平滑滚到它', '— 选一个模块 —'],
+    toggle: ['点了在显示 / 隐藏之间切换', '— 选一个模块 —'],
+    focus: ['点了滚过去并聚焦里面的输入框', '— 不选就用页面上第一个输入框 —'],
+    media: ['点了播放 / 暂停这块里的音视频', '— 不选就找页面上的音视频 —'],
+    submit: ['点了提交这块里的表单', '— 不选就找页面上的表单 —']
+  };
+  var TGT_ACTS = ['reveal', 'scroll', 'toggle', 'focus', 'media', 'submit'];
+  var DATA_ACTS = ['copy', 'download', 'toast', 'speak'];
+  function trigTargetField(p, key, act, selfId, label) {
+    var opts = trigTargetOptions(selfId);
+    var cur = String(p[key] || '');
+    var tip = TGT_TIP[act] || ['', '— 选一个模块 —'];
+    if (!opts.length && !cur) {
+      return '<p class="prop-hint">画布里还没有别的模块可以当目标，先加一块要操作的内容。</p>';
+    }
+    return '<div class="prop-field"><label>' + label +
+      '<span class="opt">' + tip[0] + '</span></label>' +
+      '<select class="prop-select" data-key="' + key + '">' +
+      '<option value=""' + (cur ? '' : ' selected') + '>' + tip[1] + '</option>' +
+      opts.map(function (o) {
+        return '<option value="' + esc(o.id) + '"' + (o.id === cur ? ' selected' : '') + '>' + esc(o.label) + '</option>';
+      }).join('') + '</select></div>';
+  }
   var F = {
     align: { k: 'align', label: '对齐方式', type: 'seg', opts: [['left', '左'], ['center', '中'], ['right', '右']] },
     color: { k: 'color', label: '文字颜色', type: 'color' },
@@ -457,7 +503,7 @@
     boxTextDeco: { k: 'boxTextDeco', label: '文字装饰', type: 'seg', opts: [['none', '无'], ['underline', '下划线'], ['line-through', '删除线'], ['overline', '上划线']] },
     /* --- 交互：按下组件触发动作（弹窗 / 显示模块 / 滚动 / 强调） --- */
     trigOn: { k: 'trigOn', label: '触发方式', type: 'seg', opts: [['', '不触发'], ['click', '点击'], ['hover', '悬停']] },
-    trigAct: { k: 'trigAct', label: '触发动作', type: 'select', opts: [['modal', '弹出弹窗'], ['reveal', '显示一个隐藏模块'], ['scroll', '滚动到某个模块'], ['pop', '强调闪动一下'], ['toggle', '显示 / 隐藏切换'], ['link', '跳转链接'], ['copy', '复制文字'], ['share', '分享本页'], ['top', '回到顶部'], ['download', '下载文件']] },
+    trigAct: { k: 'trigAct', label: '触发动作', type: 'select', opts: [['modal', '弹出弹窗'], ['reveal', '显示一个隐藏模块'], ['scroll', '滚动到某个模块'], ['pop', '强调闪动一下'], ['toggle', '显示 / 隐藏切换'], ['link', '跳转链接'], ['focus', '聚焦输入框'], ['media', '播放 / 暂停音视频'], ['submit', '提交表单'], ['toast', '弹出提示'], ['speak', '朗读文字'], ['copy', '复制文字'], ['share', '分享本页'], ['download', '下载文件'], ['print', '打印 / 存 PDF'], ['fullscreen', '切换全屏'], ['top', '回到顶部'], ['bottom', '滚动到底部'], ['back', '返回上一页'], ['reload', '刷新页面']] },
     trigTarget: { k: 'trigTarget', label: '目标模块', type: 'select', opts: [] },
     trigModalTitle: { k: 'trigModalTitle', label: '弹窗标题', type: 'text' },
     trigModalBody: { k: 'trigModalBody', label: '弹窗内容', type: 'textarea', rows: 3 },
@@ -470,10 +516,10 @@
       colOpts: [null, ACT_OPTS, null], note: modalBtnsHint, wideFirst: true,
       hint: '一个按钮一行，参数怎么填看下方说明' },
     trigLink: { k: 'trigLink', label: '跳转链接', type: 'text', hint: '动作选「跳转链接」时用' },
-    trigData: { k: 'trigData', label: '动作参数', type: 'text', hint: '复制：填要复制的文字；下载：填文件网址；分享 / 回顶部不用填' },
+    trigData: { k: 'trigData', label: '动作参数', type: 'text', hint: '提示 / 朗读 / 复制：填一段文字；下载：填文件网址；其余动作不用填' },
 
     /* --- 交互：组件里那个按钮 / 链接单独触发（不动整块） --- */
-    iiAct: { k: 'iiAct', label: '内嵌元素动作', type: 'select', opts: [['', '不触发（保持原样）'], ['modal', '弹出弹窗'], ['reveal', '显示一个隐藏模块'], ['scroll', '滚动到某个模块'], ['pop', '强调闪动一下'], ['toggle', '显示 / 隐藏切换'], ['link', '跳转链接'], ['copy', '复制文字'], ['share', '分享本页'], ['top', '回到顶部'], ['download', '下载文件']] },
+    iiAct: { k: 'iiAct', label: '内嵌元素动作', type: 'select', opts: [['', '不触发（保持原样）'], ['modal', '弹出弹窗'], ['reveal', '显示一个隐藏模块'], ['scroll', '滚动到某个模块'], ['pop', '强调闪动一下'], ['toggle', '显示 / 隐藏切换'], ['link', '跳转链接'], ['focus', '聚焦输入框'], ['media', '播放 / 暂停音视频'], ['submit', '提交表单'], ['toast', '弹出提示'], ['speak', '朗读文字'], ['copy', '复制文字'], ['share', '分享本页'], ['download', '下载文件'], ['print', '打印 / 存 PDF'], ['fullscreen', '切换全屏'], ['top', '回到顶部'], ['bottom', '滚动到底部'], ['back', '返回上一页'], ['reload', '刷新页面']] },
     iiNth: { k: 'iiNth', label: '作用对象', type: 'number', min: 1, max: 9, unit: '个', hint: '组件里第几个按钮 / 链接，从 1 数起' },
     iiTarget: { k: 'iiTarget', label: '目标模块', type: 'select', opts: [] },
     iiTitle: { k: 'iiTitle', label: '弹窗标题', type: 'text' },
@@ -485,7 +531,7 @@
     iiBtns: { k: 'iiBtns', label: '弹窗按钮组', type: 'rows', cols: ['按钮文字', '动作', '参数'],
       colOpts: [null, ACT_OPTS, null], note: modalBtnsHint, wideFirst: true,
       hint: '一个按钮一行，参数怎么填看下方说明' },
-    iiData: { k: 'iiData', label: '动作参数', type: 'text', hint: '复制：填要复制的文字；下载：填文件网址' },
+    iiData: { k: 'iiData', label: '动作参数', type: 'text', hint: '提示 / 朗读 / 复制：填一段文字；下载：填文件网址；其余动作不用填' },
 
     /* ===================================================================
        新组件字段：设备样机 / 转动品牌墙 / 视频播放器 / 图片轮播 /
@@ -8217,10 +8263,10 @@
       } else if (tAct === 'link') {
         var tHref = String(cv(p, 'trigLink') || '').trim();
         if (tHref) attrs += ' data-wr-href="' + esc(safeUrl(tHref, '')) + '"';
-      } else if (tAct === 'copy' || tAct === 'download') {
+      } else if (DATA_ACTS.indexOf(tAct) >= 0) {
         var tData = String(cv(p, 'trigData') || '').trim();
         if (tData) attrs += ' data-wr-data="' + esc(tAct === 'download' ? safeUrl(tData, '') : tData) + '"';
-      } else {
+      } else if (TGT_ACTS.indexOf(tAct) >= 0) {
         var tTgt = String(cv(p, 'trigTarget') || '');
         if (tTgt) attrs += ' data-wr-target="' + esc(tTgt) + '"';
       }
@@ -9815,7 +9861,8 @@
       if (r.a === 'link' || r.a === 'download') v = safeUrl(v, '');
       return { t: r.t, a: r.a, v: v };
     }).filter(function (r) {
-      if (r.a === 'link' || r.a === 'download' || r.a === 'reveal' || r.a === 'scroll') return !!r.v;
+      if (r.a === 'link' || r.a === 'download' || r.a === 'reveal' || r.a === 'scroll' ||
+        r.a === 'toast' || r.a === 'speak') return !!r.v;
       return true;
     });
     return out.length ? JSON.stringify(out) : '';
@@ -9842,13 +9889,13 @@
       if (href) a += ' data-wr-mhref="' + esc(safeUrl(href, '')) + '"';
       var iij = modalBtnsJSON(p, 'iiBtns');
       if (iij) a += ' data-wr-mbtns="' + esc(iij) + '"';
-    } else if (act === 'reveal' || act === 'scroll' || act === 'toggle') {
+    } else if (TGT_ACTS.indexOf(act) >= 0) {
       var t = String(p.iiTarget || '');
       if (t) a += ' data-wr-target="' + esc(t) + '"';
     } else if (act === 'link') {
       var lh = String(p.iiHref || '').trim();
       if (lh) a += ' data-wr-href="' + esc(safeUrl(lh, '')) + '"';
-    } else if (act === 'copy' || act === 'download') {
+    } else if (DATA_ACTS.indexOf(act) >= 0) {
       var idt = String(p.iiData || '').trim();
       if (idt) a += ' data-wr-data="' + esc(act === 'download' ? safeUrl(idt, '') : idt) + '"';
     }
@@ -9891,22 +9938,12 @@
         fieldHTML(F.iiBtns, p.iiBtns || '');
     } else if (act === 'link') {
       h += fieldHTML(F.iiHref, p.iiHref || '');
-    } else if (act === 'copy' || act === 'download') {
+    } else if (DATA_ACTS.indexOf(act) >= 0) {
       h += fieldHTML(F.iiData, p.iiData || '');
-    } else if (act === 'reveal' || act === 'scroll' || act === 'toggle') {
-      var opts = trigTargetOptions(b.id);
-      var cur = String(p.iiTarget || '');
-      if (!opts.length) {
-        h += '<p class="prop-hint">画布里还没有别的模块可以当目标。</p>';
-      } else {
-        h += '<div class="prop-field"><label>目标模块' +
-          (act === 'reveal' ? '<span class="opt">导出时默认隐藏，点了才出现</span>' : '<span class="opt">点了平滑滚过去</span>') +
-          '</label><select class="prop-select" data-key="iiTarget">' +
-          '<option value=""' + (cur ? '' : ' selected') + '>— 选一个模块 —</option>' +
-          opts.map(function (o) {
-            return '<option value="' + esc(o.id) + '"' + (o.id === cur ? ' selected' : '') + '>' + esc(o.label) + '</option>';
-          }).join('') + '</select></div>';
-      }
+    } else if (TGT_ACTS.indexOf(act) >= 0) {
+      h += trigTargetField(p, 'iiTarget', act, b.id, '目标模块');
+    } else if (ACT_HINT[act]) {
+      h += '<p class="prop-hint">' + ACT_HINT[act] + '</p>';
     }
     h += fieldHTML(F.iiOnce, String(p.iiOnce || '0'));
     h += '<p class="prop-hint">改完点「▶ 在画布里试一下」验证。</p>';
@@ -9918,7 +9955,7 @@
     var on = String(p.trigOn || '');
     var act = String(p.trigAct || 'modal');
     var h = '<div class="prop-group trig-group"><h3>交互 · 按下触发</h3>' +
-      '<p class="common-note">给这个组件挂一个动作：点一下弹出弹窗、显示另一个模块、跳到某处。只在预览和导出页生效，编辑时点击仍然是选中模块。</p>' +
+      '<p class="common-note">给这个组件挂一个动作：弹出弹窗、显示另一个模块、复制文字、播放视频、打印页面……共 20 种。只在预览和导出页生效，编辑时点击仍然是选中模块。</p>' +
       fieldHTML(F.trigOn, on);
     if (!on) return h + '</div>' + innerActGroupHTML(b);
     h += fieldHTML(F.trigAct, act);
@@ -9933,24 +9970,12 @@
       h += '<p class="prop-hint">弹窗里点遮罩、右上角 ✕、Esc 都能关掉；按钮组里的每个按钮各自带动作。</p>';
     } else if (act === 'link') {
       h += fieldHTML(F.trigLink, p.trigLink || '');
-    } else if (act === 'copy' || act === 'download') {
+    } else if (DATA_ACTS.indexOf(act) >= 0) {
       h += fieldHTML(F.trigData, p.trigData || '');
-    } else if (act === 'reveal' || act === 'scroll' || act === 'toggle') {
-      var opts = trigTargetOptions(b.id);
-      var cur = String(p.trigTarget || '');
-      if (!opts.length) {
-        h += '<p class="prop-hint">画布里还没有别的模块可以当目标，先加一块要显示的内容。</p>';
-      } else {
-        h += '<div class="prop-field"><label>目标模块' +
-          (act === 'reveal' ? '<span class="opt">导出时默认隐藏，触发后出现</span>' : '<span class="opt">点了平滑滚到它</span>') +
-          '</label><select class="prop-select" data-key="trigTarget">' +
-          '<option value=""' + (cur ? '' : ' selected') + '>— 选一个模块 —</option>' +
-          opts.map(function (o) {
-            return '<option value="' + esc(o.id) + '"' + (o.id === cur ? ' selected' : '') + '>' + esc(o.label) + '</option>';
-          }).join('') + '</select></div>';
-      }
+    } else if (TGT_ACTS.indexOf(act) >= 0) {
+      h += trigTargetField(p, 'trigTarget', act, b.id, '目标模块');
     } else {
-      h += '<p class="prop-hint">点一下会让这个组件自己闪一下，用来做「点我看这里」的提示。</p>';
+      h += '<p class="prop-hint">' + (ACT_HINT[act] || ACT_HINT.pop) + '</p>';
     }
     h += fieldHTML(F.trigOnce, String(p.trigOnce || '0'));
     h += '<button type="button" class="common-reset" data-pact="trytrig">▶ 在画布里试一下</button>';
@@ -14388,7 +14413,7 @@
           }
           close();
           if (item.a === 'close') return;
-          actOn(item.a, (item.a === 'copy' || item.a === 'download') ? (item.v || '') : byId(item.v || ''));
+          actOn(item.a, isDataAct(item.a) ? (item.v || '') : byId(item.v || ''));
           return;
         }
         if (t && t.closest && t.closest('[data-close]')) {
@@ -14512,6 +14537,84 @@
       a.click();
       document.body.removeChild(a);
     }
+    /* ---------- 更多动作：都是原生 API，导出单文件照样能用 ---------- */
+    function scrollToBottom() {
+      var h = Math.max(document.body.scrollHeight, document.documentElement.scrollHeight);
+      try { window.scrollTo({ top: h, behavior: 'smooth' }); } catch (err) { window.scrollTo(0, h); }
+    }
+    function doPrint() {
+      try { window.print(); } catch (err) { toast('当前环境不支持打印'); }
+    }
+    function goBack() {
+      if (history.length > 1) history.back();
+      else toast('没有上一页可回');
+    }
+    function toggleFull() {
+      var d = document;
+      var fs = d.fullscreenElement || d.webkitFullscreenElement;
+      if (fs) {
+        var ex = d.exitFullscreen || d.webkitExitFullscreen;
+        if (ex) { try { ex.call(d); } catch (err) { } }
+        return;
+      }
+      var el = d.documentElement;
+      var rq = el.requestFullscreen || el.webkitRequestFullscreen;
+      if (!rq) { toast('当前浏览器不支持全屏'); return; }
+      try {
+        var pr = rq.call(el);
+        if (pr && pr['catch']) pr['catch'](function () { toast('全屏被浏览器拦下了，请再点一次'); });
+      } catch (err) { toast('全屏被浏览器拦下了，请再点一次'); }
+    }
+    /* 播放 / 暂停：优先用指定的那块，没指定就用页面上第一个音视频 */
+    function mediaToggle(t) {
+      var list = t ? t.querySelectorAll('video,audio') : null;
+      if (!list || !list.length) list = document.querySelectorAll('.wr-page video,.wr-page audio');
+      if (!list.length) list = document.querySelectorAll('video,audio');
+      if (!list.length) { toast('没有找到音视频'); return; }
+      var m = list[0];
+      if (m.paused) {
+        var pr = m.play();
+        if (pr && pr['catch']) pr['catch'](function () { toast('浏览器拦下了播放，请再点一次'); });
+        else toast('播放中');
+      } else {
+        m.pause();
+        toast('已暂停');
+      }
+    }
+    function focusTarget(t) {
+      var el = t ? t.querySelector('input:not([type=hidden]),textarea,select') : null;
+      if (!el) el = document.querySelector('.wr-page input:not([type=hidden]),.wr-page textarea');
+      if (!el) el = document.querySelector('input:not([type=hidden]),textarea');
+      if (!el) { toast('页面上没有可输入的框'); return; }
+      try { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (err) { el.scrollIntoView(); }
+      setTimeout(function () {
+        try { el.focus({ preventScroll: true }); } catch (err) { el.focus(); }
+      }, 260);
+    }
+    function submitForm(t) {
+      var f = t ? (t.tagName === 'FORM' ? t : t.querySelector('form')) : null;
+      if (!f) f = document.querySelector('.wr-page form') || document.querySelector('form');
+      if (!f) { toast('没有找到表单'); return; }
+      if (f.requestSubmit) f.requestSubmit();
+      else if (f.submit) f.submit();
+    }
+    function speakText(txt) {
+      txt = String(txt || document.title || '');
+      if (!txt) return;
+      if (!('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') {
+        toast('当前浏览器不支持朗读'); return;
+      }
+      try {
+        speechSynthesis.cancel();
+        var u = new SpeechSynthesisUtterance(txt);
+        u.lang = 'zh-CN';
+        speechSynthesis.speak(u);
+      } catch (err) { toast('朗读失败'); }
+    }
+    /* 哪些动作的参数是一段文字，哪些是一个模块 */
+    function isDataAct(act) {
+      return ['copy', 'download', 'toast', 'speak'].indexOf(act) >= 0;
+    }
     /* 一个动作：既可能落到某个模块上，也可能是复制 / 分享这类独立动作 */
     function actOn(act, t) {
       if (!act) return;
@@ -14527,6 +14630,17 @@
         try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (err) { window.scrollTo(0, 0); }
         return;
       }
+      /* 下面这些不需要目标模块，或者目标为空时自动找第一个 */
+      if (act === 'toast') { toast(String(t || '操作完成')); return; }
+      if (act === 'speak') { speakText(t); return; }
+      if (act === 'bottom') { scrollToBottom(); return; }
+      if (act === 'print') { doPrint(); return; }
+      if (act === 'back') { goBack(); return; }
+      if (act === 'reload') { location.reload(); return; }
+      if (act === 'fullscreen') { toggleFull(); return; }
+      if (act === 'media') { mediaToggle(t || null); return; }
+      if (act === 'focus') { focusTarget(t || null); return; }
+      if (act === 'submit') { submitForm(t || null); return; }
       if (!t) return;
       if (act === 'toggle') {
         if (t.hasAttribute('hidden')) {
@@ -14578,7 +14692,7 @@
         return;
       }
       var dataArg = el.getAttribute('data-wr-data') || '';
-      actOn(act, (act === 'copy' || act === 'download') ? dataArg : byId(el.getAttribute('data-wr-target') || ''));
+      actOn(act, isDataAct(act) ? dataArg : byId(el.getAttribute('data-wr-target') || ''));
     }
     var root = document.querySelector('.wr-page');
     if (root) {
@@ -14655,7 +14769,10 @@
       'data-wr-mbtn': String(p.trigModalBtn || ''),
       'data-wr-mhref': String(p.trigModalHref || ''),
       'data-wr-msize': String(p.trigModalSize || 'md'),
-      'data-wr-target': String(p.trigTarget || '')
+      'data-wr-target': String(p.trigTarget || ''),
+      'data-wr-href': String(p.trigLink || ''),
+      'data-wr-data': String(p.trigData || ''),
+      'data-wr-mbtns': modalBtnsJSON(p, 'trigModalBtns')
     };
     var api = window.__wrTrig || (window.__wrTrig = wrTriggerRun());
     api.fire({

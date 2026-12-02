@@ -1986,6 +1986,13 @@ import seo as _seo
 _seo.init(app)
 
 
+# ---------------------------------------------------------------- 模板广场（公开模板）
+# 独立表 wr_tpl_hub，不改动原有 Template 模型；列表不需要登录。
+import template_hub as _tpl_hub
+
+_tpl_hub.init(app, db)
+
+
 # ---------------------------------------------------------------- 静态资源
 @app.route("/<path:filename>")
 def static_file(filename):

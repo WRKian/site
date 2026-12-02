@@ -18,7 +18,7 @@
 
   var MODE = 'local'; // 'flask' | 'local'
   var prefillEmail = ''; // 重置密码成功后，切回登录弹窗时带回邮箱
-  var CACHE = { user: null, projects: [], templates: [] };
+  var CACHE = { user: null, projects: [], templates: [], hub: [] };
 
   /* ---------- 本地降级用存储工具 ---------- */
   function read(key, fallback) {
@@ -302,6 +302,41 @@
     if (!saveLocalTemplates(list)) return Promise.resolve({ ok: false, msg: '保存失败' });
     return Promise.resolve({ ok: true, template: t });
   }
+  /* ---------- 模板广场：所有人公开分享的模板 ---------- */
+  function fetchHub() {
+    if (MODE !== 'flask') { CACHE.hub = []; return Promise.resolve([]); }
+    return api('/api/tpl-hub?limit=60&sort=new').then(function (res) {
+      if (!res || !res.ok || !res.items) return CACHE.hub;
+      CACHE.hub = res.items.map(function (t) {
+        t.hub = true;
+        if (!t.tags) t.tags = [];
+        return t;
+      });
+      renderTemplates();
+      return CACHE.hub;
+    }).catch(function () { return CACHE.hub; });
+  }
+  function useHubTemplate(id) {
+    if (MODE !== 'flask') { toast('本地演示版没有模板广场，请用 Flask 服务打开', true); return; }
+    toast('正在载入模板…');
+    api('/api/tpl-hub/' + encodeURIComponent(id)).then(function (res) {
+      if (!res || !res.ok || !res.item || !res.item.data) {
+        toast((res && res.msg) || '模板载入失败', true); return;
+      }
+      openInEditor(clone(res.item.data), 'tplhub:' + id);
+    }).catch(function () { toast('网络错误，稍后再试', true); });
+  }
+  function publishHub(data, name, desc) {
+    if (MODE !== 'flask') return Promise.resolve({ ok: false });
+    return api('/api/tpl-hub', {
+      method: 'POST',
+      body: { name: name, desc: desc, data: data, category: '用户分享', emoji: '⭐', color: '#2563eb', tags: '用户分享' }
+    }).then(function (res) {
+      if (res && res.ok) { toast('✓ 已公开到模板广场'); fetchHub(); }
+      else toast((res && res.msg) || '公开失败', true);
+      return res;
+    }).catch(function () { toast('公开失败，请检查网络', true); return { ok: false }; });
+  }
   function deleteTemplate(id) {
     if (MODE === 'flask') {
       return api('/api/templates/' + encodeURIComponent(id), { method: 'DELETE' })
@@ -327,7 +362,7 @@
       if (m) {
         var src = projects().filter(function (x) { return x.id === m[1]; })[0];
         localStorage.setItem('wr-active-project', JSON.stringify({ id: m[1], name: src ? src.name : '' }));
-      } else if (/^tpl:/.test(String(from || ''))) {
+      } else if (/^tpl:/.test(String(from || '')) || /^tplhub:/.test(String(from || ''))) {
         // 从模板新建的页面还不属于任何项目，别把上一份项目的数据带过来
         localStorage.removeItem('wr-active-project');
       }
@@ -392,8 +427,9 @@
     var u = currentUser();
     var builtin = builtinTemplates();
     var mine = u ? myTemplates(u.id) : [];
-    var all = mine.concat(builtin);
+    var hub = CACHE.hub || [];
     var cats = ['全部'];
+    if (hub.length) cats.push('模板广场');
     if (mine.length) cats.push('我的模板');
     builtin.forEach(function (t) { if (cats.indexOf(t.category) < 0) cats.push(t.category); });
     if (cats.indexOf(tplCategory) < 0) tplCategory = '全部';
@@ -401,16 +437,27 @@
     var tabs = document.getElementById('ptTplTabs');
     if (tabs) {
       tabs.innerHTML = cats.map(function (c) {
-        return '<button class="pt-tab' + (c === tplCategory ? ' active' : '') + '" data-cat="' + esc(c) + '">' + esc(c) + '</button>';
+        var n = c === '模板广场' ? hub.length : (c === '我的模板' ? mine.length : 0);
+        return '<button class="pt-tab' + (c === tplCategory ? ' active' : '') + '" data-cat="' + esc(c) + '">' +
+          esc(c) + (n ? '<i>' + n + '</i>' : '') + '</button>';
       }).join('');
     }
-    var list = tplCategory === '全部' ? all : all.filter(function (t) { return t.category === tplCategory; });
+    var list;
+    if (tplCategory === '模板广场') list = hub;
+    else if (tplCategory === '我的模板') list = mine;
+    else if (tplCategory === '全部') list = builtin.concat(hub).concat(mine);
+    else list = builtin.filter(function (t) { return t.category === tplCategory; });
+
     if (!list.length) {
-      grid.innerHTML = '<div class="pt-empty"><div class="pt-ico">🗂️</div><div>这里还没有模板</div></div>';
+      grid.innerHTML = tplCategory === '模板广场'
+        ? '<div class="pt-empty"><div class="pt-ico">🌐</div><div>还没有人分享模板</div>' +
+          '<div class="pt-empty-sub">在编辑器里点「⭐ 存为模板」，勾选公开就会出现在这里</div></div>'
+        : '<div class="pt-empty"><div class="pt-ico">🗂️</div><div>这里还没有模板</div></div>';
       return;
     }
     grid.innerHTML = list.map(function (t) {
-      var isMine = !!t.ownerId;
+      var isHub = !!t.hub;
+      var isMine = !!t.ownerId && !isHub;
       var cover = t.color || '#2563eb';
       return '<article class="pt-tpl-card">' +
         '<div class="pt-tpl-cover" style="background:linear-gradient(135deg,' + esc(cover) + ',' + esc(shade(cover, -28)) + ')">' +
@@ -418,12 +465,17 @@
         '<div class="pt-mini"><i></i><i></i><i></i></div></div>' +
         '<div class="pt-tpl-body">' +
         '<div class="pt-tpl-top"><span class="pt-tpl-cat">' + esc(t.category || '模板') + '</span>' +
+        (isHub ? '<span class="pt-tpl-hub">社区</span>' : '') +
         (isMine ? '<span class="pt-tpl-mine">我的</span>' : '') + '</div>' +
         '<h3>' + esc(t.name) + '</h3>' +
         '<p>' + esc(t.desc || '') + '</p>' +
         '<div class="pt-tpl-tags">' + (t.tags || []).map(function (g) { return '<span>' + esc(g) + '</span>'; }).join('') + '</div>' +
+        '<div class="pt-tpl-by">' + (isHub ? 'by ' + esc(t.author || '匿名') : '') +
+        (isHub && t.uses ? '<em>' + (t.uses | 0) + ' 人用过</em>' : '') + '</div>' +
         '<div class="pt-tpl-actions">' +
-        '<button class="pt-btn pt-btn-primary pt-btn-sm" data-use="' + esc(t.id) + '">使用此模板</button>' +
+        '<button class="pt-btn pt-btn-primary pt-btn-sm" ' +
+        (isHub ? 'data-use-hub="' + esc(t.id) + '"' : 'data-use="' + esc(t.id) + '"') +
+        '>使用此模板</button>' +
         (isMine ? '<button class="pt-btn pt-btn-ghost pt-btn-sm" data-deltpl="' + esc(t.id) + '" title="删除模板">删除</button>' : '') +
         '</div></div></article>';
     }).join('');
@@ -1189,6 +1241,7 @@
       if (t.closest('[data-closeauth]')) { closeAuth(); return; }
       if ((el = t.closest('[data-cat]'))) { tplCategory = el.getAttribute('data-cat'); renderTemplates(); return; }
       if ((el = t.closest('[data-use]'))) { useTemplate(el.getAttribute('data-use')); return; }
+      if ((el = t.closest('[data-use-hub]'))) { useHubTemplate(el.getAttribute('data-use-hub')); return; }
       if ((el = t.closest('[data-proj]'))) { continueProject(el.getAttribute('data-proj')); return; }
       if ((el = t.closest('[data-projdata]'))) { openProjectData(el.getAttribute('data-projdata')); return; }
       if ((el = t.closest('[data-deltpl]'))) {
@@ -1253,8 +1306,11 @@
       var desc = window.prompt('模板简介（选填）：', '从「' + (data.name || '我的页面') + '」保存的模板');
       if (desc == null) desc = '';
       Promise.resolve(saveAsTemplate(data, name.trim(), desc.trim())).then(function (res) {
-        if (res.ok) toast('✓ 已保存到「我的模板」');
-        else toast(res.msg, true);
+        if (!res.ok) { toast(res.msg, true); return; }
+        toast('✓ 已保存到「我的模板」');
+        if (MODE !== 'flask') return;
+        if (!window.confirm('要把它公开到「模板广场」吗？\n公开后所有人都能看到并直接套用。')) return;
+        publishHub(data, name.trim() || '未命名模板', desc.trim());
       });
     });
     updateSaveHint();
@@ -1321,6 +1377,7 @@
     var page = document.body.getAttribute('data-pt-page');
     if (page === 'home') {
       renderAuthArea(); renderTemplates(); renderMyProjects(); bindUserMenu();
+      fetchHub();
       var copy = document.getElementById('ptFooterCopy');
       if (copy && MODE === 'flask') copy.textContent = '© 2026 建站工坊 · 数据由 Flask 后端安全保存';
     } else if (page === 'editor') {

@@ -140,6 +140,11 @@ img.pt-logo-mark{background:none;border-radius:8px;display:block;flex:0 0 34px;o
 .pt-tpl-top{display:flex;align-items:center;gap:8px;margin-bottom:7px}
 .pt-tpl-cat{font-size:11px;font-weight:700;color:var(--pt-brand);background:var(--pt-brand-soft);padding:3px 9px;border-radius:20px}
 .pt-tpl-mine{font-size:11px;font-weight:700;color:#b45309;background:#fef3c7;padding:3px 9px;border-radius:20px}
+.pt-tpl-hub{font-size:11px;font-weight:700;color:#0f766e;background:#ccfbf1;padding:3px 9px;border-radius:20px}
+.pt-tab i{font-style:normal;font-size:10.5px;opacity:.7;margin-left:5px}
+.pt-tpl-by{display:flex;align-items:center;gap:8px;font-size:11.5px;color:var(--pt-sub);margin:-2px 0 8px;min-height:14px}
+.pt-tpl-by em{font-style:normal;opacity:.75}
+.pt-empty-sub{font-size:12.5px;opacity:.7;margin-top:6px}
 .pt-tpl-body h3{margin:0 0 7px;font-size:17px}
 .pt-tpl-body p{margin:0 0 14px;color:var(--pt-sub);font-size:13px;line-height:1.7;flex:1}
 .pt-tpl-tags{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px}
