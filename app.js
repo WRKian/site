@@ -442,7 +442,7 @@
     boxTextDeco: { k: 'boxTextDeco', label: '文字装饰', type: 'seg', opts: [['none', '无'], ['underline', '下划线'], ['line-through', '删除线'], ['overline', '上划线']] },
     /* --- 交互：按下组件触发动作（弹窗 / 显示模块 / 滚动 / 强调） --- */
     trigOn: { k: 'trigOn', label: '触发方式', type: 'seg', opts: [['', '不触发'], ['click', '点击'], ['hover', '悬停']] },
-    trigAct: { k: 'trigAct', label: '触发动作', type: 'select', opts: [['modal', '弹出弹窗'], ['reveal', '显示一个隐藏模块'], ['scroll', '滚动到某个模块'], ['pop', '强调闪动一下']] },
+    trigAct: { k: 'trigAct', label: '触发动作', type: 'select', opts: [['modal', '弹出弹窗'], ['reveal', '显示一个隐藏模块'], ['scroll', '滚动到某个模块'], ['pop', '强调闪动一下'], ['toggle', '显示 / 隐藏切换'], ['link', '跳转链接']] },
     trigTarget: { k: 'trigTarget', label: '目标模块', type: 'select', opts: [] },
     trigModalTitle: { k: 'trigModalTitle', label: '弹窗标题', type: 'text' },
     trigModalBody: { k: 'trigModalBody', label: '弹窗内容', type: 'textarea', rows: 3 },
@@ -451,6 +451,20 @@
     trigModalHref: { k: 'trigModalHref', label: '按钮链接', type: 'text' },
     trigModalSize: { k: 'trigModalSize', label: '弹窗宽度', type: 'seg', opts: [['md', '中 520'], ['lg', '宽 760'], ['full', '全屏']] },
     trigOnce: { k: 'trigOnce', label: '重复触发', type: 'seg', opts: [['0', '每次都触发'], ['1', '只触发一次']] },
+    trigModalBtns: { k: 'trigModalBtns', label: '弹窗按钮组', type: 'textarea', rows: 3, hint: '一行一个：文字 | 动作 | 参数' },
+    trigLink: { k: 'trigLink', label: '跳转链接', type: 'text', hint: '动作选「跳转链接」时用' },
+
+    /* --- 交互：组件里那个按钮 / 链接单独触发（不动整块） --- */
+    iiAct: { k: 'iiAct', label: '内嵌元素动作', type: 'select', opts: [['', '不触发（保持原样）'], ['modal', '弹出弹窗'], ['reveal', '显示一个隐藏模块'], ['scroll', '滚动到某个模块'], ['pop', '强调闪动一下'], ['toggle', '显示 / 隐藏切换'], ['link', '跳转链接']] },
+    iiNth: { k: 'iiNth', label: '作用对象', type: 'number', min: 1, max: 9, hint: '组件里第几个按钮 / 链接，从 1 数起' },
+    iiTarget: { k: 'iiTarget', label: '目标模块', type: 'select', opts: [] },
+    iiTitle: { k: 'iiTitle', label: '弹窗标题', type: 'text' },
+    iiBody: { k: 'iiBody', label: '弹窗内容', type: 'textarea', rows: 3 },
+    iiBtn: { k: 'iiBtn', label: '弹窗按钮文字', type: 'text' },
+    iiHref: { k: 'iiHref', label: '弹窗按钮链接', type: 'text' },
+    iiSize: { k: 'iiSize', label: '弹窗宽度', type: 'seg', opts: [['md', '中 520'], ['lg', '宽 760'], ['full', '全屏']] },
+    iiOnce: { k: 'iiOnce', label: '重复触发', type: 'seg', opts: [['0', '每次都触发'], ['1', '只触发一次']] },
+    iiBtns: { k: 'iiBtns', label: '弹窗按钮组', type: 'textarea', rows: 3, hint: '一行一个：文字 | 动作 | 参数' },
 
     /* ===================================================================
        新组件字段：设备样机 / 转动品牌墙 / 视频播放器 / 图片轮播 /
@@ -630,7 +644,10 @@
     boxBorderStyle: 'solid', boxPadY: 0, boxTextDeco: 'none',
     boxPadX: 0, boxMarginX: 0, boxTextAlign: '', boxTextIndent: 0, boxPad4: '', boxMargin4: '',
     trigOn: '', trigAct: 'modal', trigTarget: '', trigModalTitle: '', trigModalBody: '', trigModalImg: '',
-    trigModalBtn: '', trigModalHref: '', trigModalSize: 'md', trigOnce: '0'
+    trigModalBtn: '', trigModalHref: '', trigModalSize: 'md', trigOnce: '0',
+    iiAct: '', iiNth: 1, iiTarget: '', iiTitle: '', iiBody: '', iiBtn: '', iiHref: '',
+    iiSize: 'md', iiOnce: '0',
+    trigModalBtns: '', trigLink: '', iiBtns: ''
   };
   function cv(p, k) {
     var v = p ? p[k] : undefined;
@@ -940,6 +957,7 @@
     { key: 'convert', label: '转化与互动', ico: '✦' },
     { key: 'social', label: '社区与产品', ico: '◍' },
     { key: 'tdesign', label: 'TDesign 组件', ico: '◈' },
+    { key: 'mui', label: 'Material 组件', ico: '◎' },
     { key: 'blog', label: '博客组件', ico: '✎' },
     { key: 'struct', label: '结构组件', ico: '⌗' },
     { key: 'data', label: '数据与图表', ico: '◫' },
@@ -1610,7 +1628,108 @@
         align: 'center', padY: 24, padX: 24, bg: ''
       } }
   ];
-  ASSETS = ASSETS.concat(DATACOMP).concat(ATOMS);
+  /* ---------- Material Design 组件（按 MUI 设计语言还原） ----------
+     主色 #1976d2、圆角 4px、elevation 阴影、Roboto 字重体系。
+     全部是「静态还原」：不引 MUI 的 JS / CSS，导出的单文件 HTML 里零依赖。
+     按钮一律用真实的 <a> / <button>，这样「内嵌元素动作」能直接挂上去。 */
+  var MUI = [
+    /* ---- 顶栏 ---- */
+    { type: 'muiappbar', label: 'MUI 应用栏', ico: '▤', tone: 'violet', g: 'mui',
+      fields: ['title', 'emoji', 'navItems', 'btnText', 'btnHref', 'muiAccent', 'muiHeight', 'muiShadow', 'bg', 'color', 'radius', 'padX', 'padY'],
+      d: { title: 'WR Studio', emoji: '▲', navItems: '首页\n产品\n文档\n价格', btnText: '免费试用', btnHref: '#contact',
+           muiAccent: '', muiHeight: 64, muiShadow: 2, bg: '#1976d2', color: '#ffffff', radius: 0, padX: 24, padY: 0 } },
+
+    /* ---- 卡片 ---- */
+    { type: 'muicard', label: 'MUI 卡片', ico: '▭', tone: 'violet', g: 'mui',
+      fields: ['overline', 'title', 'text', 'img', 'btn1', 'btn1Href', 'btn2', 'btn2Href',
+        'muiAccent', 'cardBg', 'color', 'radius', 'cardPadX', 'cardPadY', 'shadow', 'padY', 'padX'],
+      d: { overline: 'MATERIAL DESIGN', title: '卡片标题',
+           text: '卡片是最常用的信息容器：一张图、一句话、两个操作，用户扫一眼就知道要不要点。',
+           img: '', btn1: '了解更多', btn1Href: '#features', btn2: '分享', btn2Href: '',
+           muiAccent: '', cardBg: '#ffffff', color: '#1c1b1f', radius: 4,
+           cardPadX: 16, cardPadY: 16, shadow: 1, align: 'left', padY: 28, padX: 24 } },
+
+    /* ---- 按钮体系 ---- */
+    { type: 'muibutton', label: 'MUI 按钮组', ico: '◉', tone: 'violet', g: 'mui',
+      fields: ['btnItems', 'muiAccent', 'muiSize', 'radius', 'gap', 'align', 'padY', 'padX'],
+      d: { btnItems: '立即开始 | #contact | contained\n查看文档 | #features | outlined\n了解更多 | | text\n已售罄 | | disabled',
+           muiAccent: '', muiSize: 'm', radius: 4, gap: 12, align: 'left', padY: 28, padX: 24 } },
+
+    /* ---- 输入框 ---- */
+    { type: 'muitextfield', label: 'MUI 输入框', ico: '⌨', tone: 'violet', g: 'mui',
+      fields: ['title', 'desc', 'fieldItems', 'muiAccent', 'radius', 'cardBg', 'padY', 'padX'],
+      d: { title: '账号信息', desc: '带浮动标签、聚焦态与错误态，和 MUI 的 TextField 一致。',
+           fieldItems: '邮箱 | you@example.com | normal | 我们不会公开你的邮箱\n密码 | 至少 8 位 | focus | \n邀请码 | WR-2026 | error | 邀请码不正确',
+           muiAccent: '', radius: 4, cardBg: '#ffffff', padY: 28, padX: 24 } },
+
+    /* ---- 标签 ---- */
+    { type: 'muichip', label: 'MUI 标签组', ico: '⬭', tone: 'violet', g: 'mui',
+      fields: ['title', 'chipItems', 'muiAccent', 'radius', 'gap', 'align', 'padY', 'padX'],
+      d: { title: '技术栈',
+           chipItems: 'React | filled\nTypeScript | outlined\nVite | filled\nTailwind | outlined\n可删除 | outlined | 1',
+           muiAccent: '', radius: 16, gap: 10, align: 'left', padY: 24, padX: 24 } },
+
+    /* ---- 提示条 ---- */
+    { type: 'muialert', label: 'MUI 提示条', ico: '!', tone: 'violet', g: 'mui',
+      fields: ['alertItems', 'muiAccent', 'radius', 'gap', 'padY', 'padX'],
+      d: { alertItems: 'success | 保存成功 | 你的修改已经同步到云端。\ninfo | 有新版本可用 | 刷新页面即可使用最新功能。\nwarning | 存储空间接近上限 | 已使用 92%，建议清理草稿。\nerror | 提交失败 | 网络异常，请稍后重试。',
+           muiAccent: '', radius: 4, gap: 10, padY: 24, padX: 24 } },
+
+    /* ---- 选项卡 ---- */
+    { type: 'muitabs', label: 'MUI 选项卡', ico: '▁', tone: 'violet', g: 'mui',
+      fields: ['tabItems', 'tabActive', 'tabBody', 'muiAccent', 'radius', 'cardBg', 'padY', 'padX'],
+      d: { tabItems: '概览\n详情\n评价\n设置', tabActive: 1,
+           tabBody: '这里是「详情」面板的内容。导出的页面里选项卡是静态示意，需要真正切换请用「选项卡组件」。',
+           muiAccent: '', radius: 4, cardBg: '#ffffff', padY: 28, padX: 24 } },
+
+    /* ---- 折叠面板 ---- */
+    { type: 'muiaccordion', label: 'MUI 折叠面板', ico: '≡', tone: 'violet', g: 'mui',
+      fields: ['title', 'accItems', 'muiAccent', 'radius', 'cardBg', 'padY', 'padX'],
+      d: { title: '常见问题',
+           accItems: '怎么导出一个独立的网站？ | 点右上角「导出 HTML」，会下载一个单文件，直接传到任意静态托管就能访问。\n支持绑定自己的域名吗？ | 支持。导出后把 HTML 放到你的服务器，再把域名解析过去即可。\n数据存在哪里？ | 默认存在浏览器本地，也可以接项目数据库，所有记录都在你自己的账号下。',
+           muiAccent: '', radius: 4, cardBg: '#ffffff', padY: 32, padX: 24 } },
+
+    /* ---- 步骤条 ---- */
+    { type: 'muistepper', label: 'MUI 步骤条', ico: '⋯', tone: 'violet', g: 'mui',
+      fields: ['stepItems', 'stepActive', 'muiAccent', 'padY', 'padX'],
+      d: { stepItems: '填写信息\n选择模板\n拖拽编辑\n发布上线', stepActive: 2,
+           muiAccent: '', padY: 32, padX: 24 } },
+
+    /* ---- 表格 ---- */
+    { type: 'muitable', label: 'MUI 数据表格', ico: '▦', tone: 'violet', g: 'mui',
+      fields: ['tableHead', 'tableRows', 'muiAccent', 'radius', 'cardBg', 'color', 'padY', 'padX'],
+      d: { tableHead: '项目 | 状态 | 更新时间 | 金额',
+           tableRows: '落地页改版 | 已完成 | 12-01 14:20 | ¥1,200\n活动报名页 | 进行中 | 12-02 09:05 | ¥800\n品牌官网 | 待确认 | 11-28 18:30 | ¥3,600',
+           muiAccent: '', radius: 4, cardBg: '#ffffff', color: '#1c1b1f', padY: 28, padX: 24 } },
+
+    /* ---- 头像 / 徽标 ---- */
+    { type: 'muiavatar', label: 'MUI 头像组', ico: '☺', tone: 'violet', g: 'mui',
+      fields: ['title', 'desc', 'avaItems', 'avaOverlap', 'avaSize', 'muiAccent', 'showBadge', 'badgeText', 'align', 'padY', 'padX'],
+      d: { title: '协作成员', desc: '头像组用负间距叠在一起，右侧可以挂一个数字徽标。',
+           avaItems: '林 | 🧑‍💻\n陈 | 🎨\n苏 | 📋\n王 | 🚀', avaOverlap: 12, avaSize: 44,
+           muiAccent: '', showBadge: 1, badgeText: '12', align: 'left', padY: 28, padX: 24 } },
+
+    /* ---- 弹窗示意 ---- */
+    { type: 'muidialog', label: 'MUI 弹窗卡', ico: '❐', tone: 'violet', g: 'mui',
+      fields: ['title', 'desc', 'dlgOk', 'dlgCancel', 'muiAccent', 'radius', 'dlgWidth', 'cardBg', 'align', 'padY', 'padX'],
+      d: { title: '删除这个项目？', desc: '删除后 30 天内可以在回收站里找回，超过 30 天将无法恢复。',
+           dlgOk: '确认删除', dlgCancel: '取消', muiAccent: '', radius: 4, dlgWidth: 420,
+           cardBg: '#ffffff', align: 'center', padY: 40, padX: 24 } },
+
+    /* ---- 消息条 ---- */
+    { type: 'musnackbar', label: 'MUI 消息条', ico: '▬', tone: 'violet', g: 'mui',
+      fields: ['snackText', 'snackAction', 'snackPlace', 'snackDark', 'muiAccent', 'radius', 'padY', 'padX'],
+      d: { snackText: '草稿已保存到本地', snackAction: '撤销', snackPlace: 'center', snackDark: '1',
+           muiAccent: '', radius: 4, padY: 24, padX: 24 } },
+
+    /* ---- 滑块 ---- */
+    { type: 'muislider', label: 'MUI 滑块', ico: '⇥', tone: 'violet', g: 'mui',
+      fields: ['sliderLabel', 'sliderMin', 'sliderMax', 'sliderValue', 'sliderUnit', 'showMarks', 'muiAccent', 'padY', 'padX'],
+      d: { sliderLabel: '预算区间', sliderMin: 0, sliderMax: 100, sliderValue: 62, sliderUnit: '%',
+           showMarks: '1', muiAccent: '', padY: 28, padX: 24 } }
+  ];
+
+  ASSETS = ASSETS.concat(DATACOMP).concat(ATOMS).concat(MUI);
   /* 所有组件都能接数据库：给每个组件补一组通用数据字段。
      容器没有自己的内容；数据列表 / 数据表单 / 图表 / 指标已经有专门的数据设置，不重复加。 */
   var DB_KEYS = ['dbOn', 'dbTable', 'dbKey', 'dbBase', 'dbLimit', 'dbOrder', 'dbDir', 'dbCols', 'dbEmpty',
@@ -1621,8 +1740,9 @@
     DB_KEYS.forEach(function (k) { if (a.fields.indexOf(k) < 0) a.fields.push(k); });
   });
   /* 交互触发：所有组件都能挂（容器也行，点了容器等于点了里面那块区域） */
+  var II_KEYS = ['iiAct', 'iiNth', 'iiTarget', 'iiTitle', 'iiBody', 'iiBtn', 'iiHref', 'iiSize', 'iiOnce', 'iiBtns'];
   var TRIG_KEYS = ['trigOn', 'trigAct', 'trigTarget', 'trigModalTitle', 'trigModalBody', 'trigModalImg',
-    'trigModalBtn', 'trigModalHref', 'trigModalSize', 'trigOnce'];
+    'trigModalBtn', 'trigModalHref', 'trigModalSize', 'trigOnce', 'trigModalBtns', 'trigLink'].concat(II_KEYS);
   ASSETS.forEach(function (a) {
     TRIG_KEYS.forEach(function (k) { if (a.fields.indexOf(k) < 0) a.fields.push(k); });
   });
@@ -3761,6 +3881,186 @@
      一套贴近 TDesign 视觉的规则：3px 圆角、#dcdcdc 边框、14px 正文、
      主色由 --wr-td-accent 驱动（每块可以单独换色）。
      这些组件本身是浅色 UI，放在深色页面上就是一块「界面截图」，不做深色反转。 */
+  /* ---------- Material Design 组件样式 ----------
+     全部以 .wr-mui- 开头，和 TDesign 那套互不干扰。
+     颜色走 --wr-mui（组件级主色），主题色改了只要换这个变量。 */
+  function muiCSS() {
+    return [
+      '.wr-mui-appbar{display:flex;align-items:center;gap:18px;padding:0 20px;box-sizing:border-box;flex-wrap:wrap}',
+      '.wr-mui-brand{display:flex;align-items:center;gap:10px;color:inherit;text-decoration:none;font-size:17px;letter-spacing:.2px}',
+      '.wr-mui-brand b{font-weight:700}',
+      '.wr-mui-logo{width:30px;height:30px;border-radius:6px;display:inline-flex;align-items:center;justify-content:center;font-size:15px;background:rgba(255,255,255,.16)}',
+      '.wr-mui-nav{display:flex;align-items:center;gap:22px;margin-left:16px;flex-wrap:wrap}',
+      '.wr-mui-navlink{color:inherit;text-decoration:none;font-size:14.5px;opacity:.86;padding:6px 2px;border-bottom:2px solid transparent;transition:.18s}',
+      '.wr-mui-navlink:hover{opacity:1}',
+      '.wr-mui-navlink.is-active{opacity:1;font-weight:600;border-bottom-color:currentColor}',
+      '.wr-mui-appbar .wr-mui-btn{margin-left:auto}',
+
+      /* 按钮：四种层级 */
+      '.wr-mui-btn{--wr-mui-r:4px;display:inline-flex;align-items:center;justify-content:center;gap:6px;',
+      'font:600 14px/1 inherit;padding:10px 22px;border-radius:var(--wr-mui-r);border:0;cursor:pointer;',
+      'text-decoration:none;transition:background .18s,box-shadow .18s,transform .12s;white-space:nowrap}',
+      '.wr-mui-btn:active{transform:translateY(1px)}',
+      '.wr-mui-btn.is-contained{background:var(--wr-mui,#1976d2);color:#fff;box-shadow:0 1px 2px rgba(0,0,0,.16)}',
+      '.wr-mui-btn.is-contained:hover{filter:brightness(.92);box-shadow:0 3px 8px rgba(0,0,0,.18)}',
+      '.wr-mui-btn.is-outlined{background:transparent;color:var(--wr-mui,#1976d2);border:1px solid rgba(25,118,210,.5)}',
+      '.wr-mui-btn.is-outlined:hover{background:rgba(25,118,210,.06);border-color:var(--wr-mui,#1976d2)}',
+      '.wr-mui-btn.is-text{background:transparent;color:var(--wr-mui,#1976d2);padding:10px 14px}',
+      '.wr-mui-btn.is-text:hover{background:rgba(25,118,210,.07)}',
+      '.wr-mui-btn.is-off{background:rgba(0,0,0,.12);color:rgba(0,0,0,.34);cursor:not-allowed;box-shadow:none}',
+      '.wr-mui-btn.is-light{background:rgba(255,255,255,.14);color:inherit;border:1px solid rgba(255,255,255,.4);margin-left:auto}',
+      '.wr-mui-btn.is-light:hover{background:rgba(255,255,255,.24)}',
+      '.wr-mui-btnrow{display:flex;flex-wrap:wrap;align-items:center}',
+      '.wr-mui-btnrow.is-s .wr-mui-btn{padding:7px 16px;font-size:13px}',
+      '.wr-mui-btnrow.is-l .wr-mui-btn{padding:13px 30px;font-size:15.5px}',
+
+      /* 卡片 */
+      '.wr-mui-card{overflow:hidden}',
+      '.wr-mui-cardmedia{aspect-ratio:16/9;overflow:hidden;background:#eef1f6}',
+      '.wr-mui-cardmedia img{width:100%;height:100%;object-fit:cover;display:block}',
+      '.wr-mui-cardband{height:8px;background:var(--wr-mui,#1976d2)}',
+      '.wr-mui-overline{font-size:11.5px;letter-spacing:1.4px;text-transform:uppercase;color:var(--wr-mui,#1976d2);font-weight:700;margin-bottom:6px}',
+      '.wr-mui-cardtitle{font-size:20px;line-height:1.3;margin:0 0 10px;font-weight:600;letter-spacing:-.2px}',
+      '.wr-mui-cardtext{font-size:14px;line-height:1.75;margin:0 0 18px;opacity:.72}',
+      '.wr-mui-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}',
+      '.wr-mui-actions .wr-mui-btn{padding:9px 18px;font-size:13.5px}',
+
+      /* 输入框 */
+      '.wr-mui-form{--wr-mui-r:4px;padding:24px;display:flex;flex-direction:column;gap:18px}',
+      '.wr-mui-formtitle{font-size:18px;margin:0;font-weight:600}',
+      '.wr-mui-formdesc{font-size:13px;margin:-10px 0 0;opacity:.6;line-height:1.7}',
+      '.wr-mui-field{display:flex;flex-direction:column;gap:6px}',
+      '.wr-mui-field label{font-size:12.5px;color:rgba(0,0,0,.6);letter-spacing:.2px}',
+      '.wr-mui-fbox{border:1px solid rgba(0,0,0,.23);border-radius:var(--wr-mui-r);padding:0 14px;background:#fff;transition:.16s}',
+      '.wr-mui-fbox input{width:100%;border:0;outline:0;background:transparent;padding:12px 0;font:inherit;font-size:14px;color:#1c1b1f}',
+      '.wr-mui-field.is-focus .wr-mui-fbox{border-color:var(--wr-mui,#1976d2);box-shadow:0 0 0 1px var(--wr-mui,#1976d2)}',
+      '.wr-mui-field.is-error .wr-mui-fbox{border-color:#d32f2f;box-shadow:0 0 0 1px #d32f2f}',
+      '.wr-mui-fhelp{font-size:12px;color:rgba(0,0,0,.6)}',
+      '.wr-mui-field.is-error .wr-mui-fhelp{color:#d32f2f}',
+
+      /* 标签 */
+      '.wr-mui-chipwrap{display:flex;flex-wrap:wrap;align-items:center}',
+      '.wr-mui-chiplabel{font-size:13.5px;opacity:.6;margin-right:4px}',
+      '.wr-mui-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;font-size:13px;line-height:1.6;border-radius:16px}',
+      '.wr-mui-chip.is-filled{background:rgba(25,118,210,.12);color:var(--wr-mui,#1976d2)}',
+      '.wr-mui-chip.is-outlined{border:1px solid rgba(0,0,0,.23);color:rgba(0,0,0,.72)}',
+      '.wr-mui-chipx{border:0;background:rgba(0,0,0,.14);color:inherit;width:16px;height:16px;border-radius:50%;font-size:9px;',
+      'line-height:1;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0}',
+
+      /* 提示条 */
+      '.wr-mui-alerts{display:flex;flex-direction:column}',
+      '.wr-mui-alert{display:flex;gap:12px;padding:13px 16px;border-radius:var(--wr-mui-r);font-size:13.5px;align-items:flex-start}',
+      '.wr-mui-alertico{width:20px;height:20px;border-radius:50%;flex:0 0 auto;display:inline-flex;align-items:center;',
+      'justify-content:center;font-size:12px;font-weight:700;color:#fff;margin-top:1px}',
+      '.wr-mui-alertbody b{display:block;font-size:14px;margin-bottom:3px}',
+      '.wr-mui-alertbody p{margin:0;opacity:.78;line-height:1.65}',
+      '.wr-mui-alert.is-success{background:#edf7ed;color:#1e4620}.wr-mui-alert.is-success .wr-mui-alertico{background:#2e7d32}',
+      '.wr-mui-alert.is-info{background:#e5f4fd;color:#014361}.wr-mui-alert.is-info .wr-mui-alertico{background:#0288d1}',
+      '.wr-mui-alert.is-warning{background:#fff4e5;color:#663c00}.wr-mui-alert.is-warning .wr-mui-alertico{background:#ed6c02}',
+      '.wr-mui-alert.is-error{background:#fdeded;color:#5f2120}.wr-mui-alert.is-error .wr-mui-alertico{background:#d32f2f}',
+
+      /* 选项卡 */
+      '.wr-mui-tabs{overflow:hidden}',
+      '.wr-mui-tabbar{display:flex;gap:8px;border-bottom:1px solid rgba(0,0,0,.12);padding:0 8px;overflow-x:auto}',
+      '.wr-mui-tab{position:relative;padding:14px 16px;font-size:13.5px;color:rgba(0,0,0,.6);text-decoration:none;',
+      'white-space:nowrap;border-bottom:2px solid transparent;transition:.18s}',
+      '.wr-mui-tab:hover{color:rgba(0,0,0,.86);background:rgba(0,0,0,.03)}',
+      '.wr-mui-tab.is-active{color:var(--wr-mui,#1976d2);font-weight:600;border-bottom-color:var(--wr-mui,#1976d2)}',
+      '.wr-mui-tabpanel{padding:22px 18px;font-size:14px;line-height:1.8;color:rgba(0,0,0,.72)}',
+
+      /* 折叠面板 */
+      '.wr-mui-accs{overflow:hidden}',
+      '.wr-mui-accTitle{font-size:18px;margin:0;padding:18px 18px 12px;font-weight:600}',
+      '.wr-mui-acc{border-top:1px solid rgba(0,0,0,.1)}',
+      '.wr-mui-acc summary{list-style:none;cursor:pointer;padding:16px 18px;font-size:14.5px;display:flex;',
+      'align-items:center;justify-content:space-between;gap:12px;color:rgba(0,0,0,.87)}',
+      '.wr-mui-acc summary::-webkit-details-marker{display:none}',
+      '.wr-mui-accar{transition:transform .2s;opacity:.5}',
+      '.wr-mui-acc[open] .wr-mui-accar{transform:rotate(180deg)}',
+      '.wr-mui-accbody{padding:0 18px 18px;font-size:13.5px;line-height:1.8;color:rgba(0,0,0,.66)}',
+
+      /* 步骤条 */
+      '.wr-mui-steps{display:flex;align-items:flex-start;gap:0;flex-wrap:wrap}',
+      '.wr-mui-step{display:flex;align-items:center;gap:9px;flex:1 1 0;min-width:120px;position:relative;padding-right:10px}',
+      '.wr-mui-stepdot{width:26px;height:26px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;',
+      'font-size:12.5px;font-weight:700;background:rgba(0,0,0,.09);color:rgba(0,0,0,.45);flex:0 0 auto}',
+      '.wr-mui-steplabel{font-size:13.5px;color:rgba(0,0,0,.55);line-height:1.5}',
+      '.wr-mui-step.is-active .wr-mui-stepdot{background:var(--wr-mui,#1976d2);color:#fff}',
+      '.wr-mui-step.is-active .wr-mui-steplabel{color:rgba(0,0,0,.87);font-weight:600}',
+      '.wr-mui-step.is-done .wr-mui-stepdot{background:rgba(25,118,210,.16);color:var(--wr-mui,#1976d2)}',
+      '.wr-mui-step.is-done .wr-mui-steplabel{color:rgba(0,0,0,.72)}',
+      '.wr-mui-step:not(:last-child)::after{content:"";position:absolute;right:14px;left:36px;top:13px;height:1px;',
+      'background:rgba(0,0,0,.12)}',
+
+      /* 表格 */
+      '.wr-mui-tablewrap{overflow-x:auto}',
+      '.wr-mui-table{width:100%;border-collapse:collapse;font-size:13.5px;color:rgba(0,0,0,.87)}',
+      '.wr-mui-table th{text-align:left;font-weight:600;font-size:13px;color:rgba(0,0,0,.6);padding:14px 16px;',
+      'border-bottom:1px solid rgba(0,0,0,.12);white-space:nowrap;background:rgba(0,0,0,.02)}',
+      '.wr-mui-table td{padding:13px 16px;border-bottom:1px solid rgba(0,0,0,.07);white-space:nowrap}',
+      '.wr-mui-table tbody tr{transition:background .15s}',
+      '.wr-mui-table tbody tr:hover{background:rgba(25,118,210,.05)}',
+      '.wr-mui-table tbody tr:last-child td{border-bottom:0}',
+      '.wr-mui-tag{display:inline-block;padding:2px 9px;border-radius:10px;font-size:12px;font-weight:600}',
+      '.wr-mui-tag.is-ok{background:#edf7ed;color:#1e4620}',
+      '.wr-mui-tag.is-run{background:#e5f4fd;color:#014361}',
+      '.wr-mui-tag.is-bad{background:#fdeded;color:#5f2120}',
+
+      /* 头像 / 徽标 */
+      '.wr-mui-avatitle{font-size:17px;margin:0 0 6px;font-weight:600}',
+      '.wr-mui-avadesc{font-size:13px;margin:0 0 16px;opacity:.62;line-height:1.7}',
+      '.wr-mui-avarow{display:flex;align-items:center;gap:14px;flex-wrap:wrap}',
+      '.wr-mui-avastack{display:flex;align-items:center}',
+      '.wr-mui-ava{display:inline-flex;align-items:center;justify-content:center;border-radius:50%;',
+      'background:rgba(25,118,210,.12);color:var(--wr-mui,#1976d2);border:2px solid #fff;',
+      'box-sizing:content-box;line-height:1;overflow:hidden;flex:0 0 auto}',
+      '.wr-mui-badge{display:inline-flex;align-items:center;justify-content:center;height:22px;padding:0 7px;',
+      'border-radius:11px;background:var(--wr-mui,#1976d2);color:#fff;font-size:12px;font-weight:700}',
+
+      /* 弹窗卡 */
+      '.wr-mui-dialog{padding:24px;box-shadow:0 12px 40px rgba(0,0,0,.18);text-align:left}',
+      '.wr-mui-dialog h3{font-size:19px;margin:0 0 12px;font-weight:600;letter-spacing:-.2px}',
+      '.wr-mui-dialog p{font-size:13.5px;line-height:1.8;margin:0 0 20px;opacity:.7}',
+      '.wr-mui-dlgfoot{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}',
+      '.wr-mui-dlgfoot .wr-mui-btn{padding:8px 16px;font-size:13.5px}',
+
+      /* 消息条 */
+      '.wr-mui-snackwrap{display:flex;width:100%}',
+      '.wr-mui-snack{display:inline-flex;align-items:center;gap:16px;padding:13px 18px;min-width:280px;max-width:560px;',
+      'box-shadow:0 4px 14px rgba(0,0,0,.18);font-size:13.5px;line-height:1.6}',
+      '.wr-mui-snack.is-dark{background:#323232;color:#fff}',
+      '.wr-mui-snack:not(.is-dark){background:#fff;color:#1c1b1f;border:1px solid rgba(0,0,0,.1)}',
+      '.wr-mui-snacktext{flex:1 1 auto}',
+      '.wr-mui-snackbtn{border:0;background:transparent;color:#90caf9;font:600 13.5px/1 inherit;cursor:pointer;',
+      'padding:6px 8px;border-radius:4px;letter-spacing:.3px}',
+      '.wr-mui-snackbtn:hover{background:rgba(144,202,249,.14)}',
+      '.wr-mui-snack:not(.is-dark) .wr-mui-snackbtn{color:var(--wr-mui,#1976d2)}',
+
+      /* 滑块 */
+      '.wr-mui-slider{padding:6px 2px}',
+      '.wr-mui-sliderhead{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:6px;font-size:13.5px}',
+      '.wr-mui-sliderhead span{color:rgba(0,0,0,.6)}',
+      '.wr-mui-sliderhead b{font-size:15px;color:var(--wr-mui,#1976d2);font-weight:700}',
+      '.wr-mui-slider input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:4px;border-radius:2px;',
+      'background:linear-gradient(to right,var(--wr-mui,#1976d2) 0,var(--wr-mui,#1976d2) var(--wr-mui-pct,50%),',
+      'rgba(0,0,0,.16) var(--wr-mui-pct,50%),rgba(0,0,0,.16) 100%);outline:0;cursor:pointer;margin:10px 0}',
+      '.wr-mui-slider input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;',
+      'border-radius:50%;background:var(--wr-mui,#1976d2);box-shadow:0 1px 4px rgba(0,0,0,.3);cursor:pointer}',
+      '.wr-mui-slider input[type=range]::-moz-range-thumb{width:16px;height:16px;border:0;border-radius:50%;',
+      'background:var(--wr-mui,#1976d2);box-shadow:0 1px 4px rgba(0,0,0,.3);cursor:pointer}',
+      '.wr-mui-slidermarks{display:flex;justify-content:space-between;font-size:11.5px;color:rgba(0,0,0,.45);margin-top:2px}',
+
+      /* 窄屏 */
+      '@media (max-width:640px){',
+      '.wr-mui-appbar{height:auto!important;padding:12px 16px;gap:12px}',
+      '.wr-mui-nav{order:3;width:100%;margin-left:0;gap:14px;padding-top:6px}',
+      '.wr-mui-appbar .wr-mui-btn{margin-left:auto}',
+      '.wr-mui-step{min-width:100%}',
+      '.wr-mui-step:not(:last-child)::after{display:none}',
+      '}'
+    ].join('\n');
+  }
+
   function tdCSS() {
     return [
       '.wr-td-title{margin:0 0 8px;font-size:17px;font-weight:600;line-height:1.5;text-align:center}',
@@ -3973,6 +4273,13 @@
       '.wr-modal-btn{display:inline-flex;align-items:center;padding:9px 18px;border-radius:9px;text-decoration:none;' +
         'font-size:13.5px;font-weight:600;background:var(--wr-accent,#3b82f6);color:#fff}',
       '.wr-modal-btn:hover{filter:brightness(1.06)}',
+      '.wr-modal-btns{display:flex;gap:8px;flex-wrap:wrap;margin-left:auto}',
+      '.wr-modal-btn2{display:inline-flex;align-items:center;padding:9px 18px;border-radius:9px;cursor:pointer;' +
+      'border:1px solid rgba(20,40,80,.16);background:transparent;color:#1b3b6f;font:inherit;font-weight:600;font-size:13.5px}',
+      '.wr-modal-btn2:hover{background:rgba(20,40,80,.05)}',
+      '.wr-modal-btn2.is-primary{background:var(--wr-accent,#3b82f6);border-color:transparent;color:#fff}',
+      '.wr-modal-btn2.is-primary:hover{filter:brightness(1.06);background:var(--wr-accent,#3b82f6)}',
+      'html.wr-dark .wr-modal-btn2{border-color:rgba(255,255,255,.18);color:#cfdcee}',
       '.wr-modal-skip{padding:9px 15px;border:1px solid rgba(20,40,80,.16);border-radius:9px;background:transparent;' +
         'color:#5b6b84;font-size:13.5px;cursor:pointer}',
       '.wr-modal-skip:hover{background:rgba(20,40,80,.05)}',
@@ -5087,7 +5394,7 @@
       '.wr-shadow-sm{box-shadow:0 6px 18px rgba(20,40,80,.10)}',
       '.wr-shadow-md{box-shadow:0 12px 32px rgba(20,40,80,.16)}',
       '.wr-shadow-lg{box-shadow:0 20px 52px rgba(20,40,80,.24)}'
-    ].concat(tdCSS()).concat(blogCSS()).concat(structCSS()).concat(dataCSS()).concat(trigCSS()).concat(fxCSS());
+    ].concat(tdCSS()).concat(muiCSS()).concat(blogCSS()).concat(structCSS()).concat(dataCSS()).concat(trigCSS()).concat(fxCSS());
     // 同一组规则生成两份：导出页按视口宽度、编辑器画布按设备切换
     var mob = [
       ['.wr-nav-inner', 'padding-top:10px;padding-bottom:10px'],
@@ -7533,6 +7840,260 @@
           '</div>';
         break;
       }
+      /* ================= Material Design 组件 ================= */
+      case 'muiappbar': {
+        var muAcc = muiC(p.muiAccent, '#1976d2');
+        var muHgt = Math.max(44, Math.min(120, Math.round(cnum(p, 'muiHeight') || 64)));
+        var muSh = Math.max(0, Math.min(12, Number(p.muiShadow) || 0));
+        var muNavs = String(p.navItems || '').split(/\r?\n/).map(function (x) { return x.trim(); }).filter(Boolean);
+        inner = '<div style="padding:' + (Number(p.padY) || 0) + 'px ' + (Number(p.padX) || 24) + 'px">' +
+          '<div class="wr-mui-appbar" style="--wr-mui:' + muAcc + ';height:' + muHgt + 'px;' +
+          'background:' + muiC(p.bg, muAcc) + ';color:' + muiC(p.color, '#ffffff') + ';' +
+          'border-radius:' + Math.max(0, Math.round(cnum(p, 'radius') || 0)) + 'px;' + muiShadow(muSh) + '">' +
+          '<a class="wr-mui-brand" href="#top"><span class="wr-mui-logo">' + esc(p.emoji || '▲') + '</span>' +
+          '<b>' + esc(p.title || 'WR Studio') + '</b></a>' +
+          '<nav class="wr-mui-nav">' + muNavs.map(function (t, i) {
+            return '<a class="wr-mui-navlink' + (i === 0 ? ' is-active' : '') + '" href="#top">' + esc(t) + '</a>';
+          }).join('') + '</nav>' +
+          (p.btnText ? '<a class="wr-mui-btn is-light" href="' + esc(safeUrl(p.btnHref, '#')) + '">' +
+            esc(p.btnText) + '</a>' : '') +
+          '</div></div>';
+        break;
+      }
+      case 'muicard': {
+        var mcAcc = muiC(p.muiAccent, '#1976d2');
+        var mcImg = String(p.img || '').trim();
+        var mcCx = Math.max(0, Math.round(cnum(p, 'cardPadX') || 16));
+        var mcCy = Math.max(0, Math.round(cnum(p, 'cardPadY') || 16));
+        inner = '<div style="padding:' + (Number(p.padY) || 0) + 'px ' + (Number(p.padX) || 24) + 'px">' +
+          '<div class="wr-mui-card" style="--wr-mui:' + mcAcc + ';background:' + muiC(p.cardBg, '#ffffff') +
+          ';color:' + muiC(p.color, '#1c1b1f') + ';border-radius:' + Math.max(0, Math.round(cnum(p, 'radius') || 4)) +
+          'px;' + muiShadow(Number(p.shadow) || 1) + '">' +
+          (mcImg ? '<div class="wr-mui-cardmedia"><img src="' + esc(resolveMedia(mcImg)) + '" alt="" loading="lazy"></div>'
+                 : '<div class="wr-mui-cardband"></div>') +
+          '<div style="padding:' + mcCy + 'px ' + mcCx + 'px">' +
+          (p.overline ? '<div class="wr-mui-overline">' + esc(p.overline) + '</div>' : '') +
+          '<h3 class="wr-mui-cardtitle">' + esc(p.title || '卡片标题') + '</h3>' +
+          (p.text ? '<p class="wr-mui-cardtext">' + nl(p.text) + '</p>' : '') +
+          '<div class="wr-mui-actions">' +
+          (p.btn1 ? '<a class="wr-mui-btn is-contained" href="' + esc(safeUrl(p.btn1Href, '#')) + '">' + esc(p.btn1) + '</a>' : '') +
+          (p.btn2 ? (String(p.btn2Href || '').trim()
+            ? '<a class="wr-mui-btn is-text" href="' + esc(safeUrl(p.btn2Href, '#')) + '">' + esc(p.btn2) + '</a>'
+            : '<button type="button" class="wr-mui-btn is-text">' + esc(p.btn2) + '</button>') : '') +
+          '</div></div></div></div>';
+        break;
+      }
+      case 'muibutton': {
+        var mbAcc = muiC(p.muiAccent, '#1976d2');
+        var mbSize = String(p.muiSize || 'm');
+        var mbRows = rowsOf(p.btnItems), mbGap = Math.max(0, Math.round(cnum(p, 'gap') || 12));
+        inner = '<div style="padding:' + (Number(p.padY) || 0) + 'px ' + (Number(p.padX) || 24) + 'px">' +
+          '<div class="wr-mui-btnrow is-' + esc(mbSize) + '" style="--wr-mui:' + mbAcc +
+          ';gap:' + mbGap + 'px;justify-content:' + (String(p.align) === 'center' ? 'center' : (String(p.align) === 'right' ? 'flex-end' : 'flex-start')) +
+          ';--wr-mui-r:' + Math.max(0, Math.round(cnum(p, 'radius') || 4)) + 'px">' +
+          mbRows.map(function (r) {
+            var txt = String(r[0] || '').trim();
+            if (!txt) return '';
+            var href = String(r[1] || '').trim();
+            var kind = String(r[2] || 'contained').trim();
+            var cls = 'wr-mui-btn is-' + (/^(contained|outlined|text|disabled)$/.test(kind) ? kind : 'contained');
+            if (kind === 'disabled') return '<span class="' + cls + ' is-off">' + esc(txt) + '</span>';
+            if (!href) return '<button type="button" class="' + cls + '">' + esc(txt) + '</button>';
+            return '<a class="' + cls + '" href="' + esc(safeUrl(href, '#')) + '">' + esc(txt) + '</a>';
+          }).join('') + '</div></div>';
+        break;
+      }
+      case 'muitextfield': {
+        var mfAcc = muiC(p.muiAccent, '#1976d2');
+        var mfRows = rowsOf(p.fieldItems);
+        inner = '<div style="padding:' + (Number(p.padY) || 0) + 'px ' + (Number(p.padX) || 24) + 'px">' +
+          '<div class="wr-mui-form" style="--wr-mui:' + mfAcc + ';background:' + muiC(p.cardBg, '#ffffff') +
+          ';--wr-mui-r:' + Math.max(0, Math.round(cnum(p, 'radius') || 4)) + 'px">' +
+          (p.title ? '<h3 class="wr-mui-formtitle">' + esc(p.title) + '</h3>' : '') +
+          (p.desc ? '<p class="wr-mui-formdesc">' + nl(p.desc) + '</p>' : '') +
+          mfRows.map(function (r) {
+            var lab = String(r[0] || '').trim(); if (!lab) return '';
+            var ph = String(r[1] || '').trim();
+            var st = String(r[2] || 'normal').trim();
+            var help = String(r[3] || '').trim();
+            return '<div class="wr-mui-field is-' + esc(st) + '"><label>' + esc(lab) + '</label>' +
+              '<div class="wr-mui-fbox"><input type="text" placeholder="' + esc(ph) + '" aria-label="' + esc(lab) + '"></div>' +
+              (help ? '<span class="wr-mui-fhelp">' + esc(help) + '</span>' : '') + '</div>';
+          }).join('') + '</div></div>';
+        break;
+      }
+      case 'muichip': {
+        var mchAcc = muiC(p.muiAccent, '#1976d2');
+        var mchRows = rowsOf(p.chipItems);
+        inner = '<div style="padding:' + (Number(p.padY) || 0) + 'px ' + (Number(p.padX) || 24) + 'px">' +
+          '<div class="wr-mui-chipwrap" style="--wr-mui:' + mchAcc + ';gap:' + Math.max(0, Math.round(cnum(p, 'gap') || 10)) +
+          'px;justify-content:' + (String(p.align) === 'center' ? 'center' : (String(p.align) === 'right' ? 'flex-end' : 'flex-start')) + '">' +
+          (p.title ? '<span class="wr-mui-chiplabel">' + esc(p.title) + '</span>' : '') +
+          mchRows.map(function (r) {
+            var txt = String(r[0] || '').trim(); if (!txt) return '';
+            var kind = String(r[1] || 'filled').trim();
+            var del = String(r[2] || '') === '1';
+            return '<span class="wr-mui-chip is-' + (kind === 'outlined' ? 'outlined' : 'filled') +
+              '" style="border-radius:' + Math.max(0, Math.round(cnum(p, 'radius') || 16)) + 'px">' + esc(txt) +
+              (del ? '<button type="button" class="wr-mui-chipx" aria-label="移除">✕</button>' : '') + '</span>';
+          }).join('') + '</div></div>';
+        break;
+      }
+      case 'muialert': {
+        var maAcc = muiC(p.muiAccent, '#1976d2');
+        var maRows = rowsOf(p.alertItems);
+        var maIco = { success: '✓', info: 'ⓘ', warning: '!', error: '✕' };
+        inner = '<div style="padding:' + (Number(p.padY) || 0) + 'px ' + (Number(p.padX) || 24) + 'px">' +
+          '<div class="wr-mui-alerts" style="--wr-mui:' + maAcc + ';gap:' + Math.max(0, Math.round(cnum(p, 'gap') || 10)) +
+          'px;--wr-mui-r:' + Math.max(0, Math.round(cnum(p, 'radius') || 4)) + 'px">' +
+          maRows.map(function (r) {
+            var kind = String(r[0] || 'info').trim();
+            if (!/^(success|info|warning|error)$/.test(kind)) kind = 'info';
+            var t = String(r[1] || '').trim();
+            var body = String(r[2] || '').trim();
+            return '<div class="wr-mui-alert is-' + kind + '"><span class="wr-mui-alertico">' + maIco[kind] + '</span>' +
+              '<div class="wr-mui-alertbody">' + (t ? '<b>' + esc(t) + '</b>' : '') +
+              (body ? '<p>' + esc(body) + '</p>' : '') + '</div></div>';
+          }).join('') + '</div></div>';
+        break;
+      }
+      case 'muitabs': {
+        var mtAcc = muiC(p.muiAccent, '#1976d2');
+        var mtTabs = String(p.tabItems || '').split(/\r?\n/).map(function (x) { return x.trim(); }).filter(Boolean);
+        var mtAct = Math.max(1, Math.min(mtTabs.length || 1, Math.round(cnum(p, 'tabActive') || 1)));
+        inner = '<div style="padding:' + (Number(p.padY) || 0) + 'px ' + (Number(p.padX) || 24) + 'px">' +
+          '<div class="wr-mui-tabs" style="--wr-mui:' + mtAcc + ';background:' + muiC(p.cardBg, '#ffffff') +
+          ';--wr-mui-r:' + Math.max(0, Math.round(cnum(p, 'radius') || 4)) + 'px">' +
+          '<div class="wr-mui-tabbar">' + mtTabs.map(function (t, i) {
+            return '<a class="wr-mui-tab' + (i + 1 === mtAct ? ' is-active' : '') + '" href="#">' + esc(t) + '</a>';
+          }).join('') + '</div>' +
+          '<div class="wr-mui-tabpanel">' + nl(p.tabBody || '') + '</div></div></div>';
+        break;
+      }
+      case 'muiaccordion': {
+        var mqAcc = muiC(p.muiAccent, '#1976d2');
+        var mqRows = rowsOf(p.accItems);
+        inner = '<div style="padding:' + (Number(p.padY) || 0) + 'px ' + (Number(p.padX) || 24) + 'px">' +
+          '<div class="wr-mui-accs" style="--wr-mui:' + mqAcc + ';background:' + muiC(p.cardBg, '#ffffff') +
+          ';--wr-mui-r:' + Math.max(0, Math.round(cnum(p, 'radius') || 4)) + 'px">' +
+          (p.title ? '<h3 class="wr-mui-accTitle">' + esc(p.title) + '</h3>' : '') +
+          mqRows.map(function (r, i) {
+            var t = String(r[0] || '').trim(); if (!t) return '';
+            var body = String(r[1] || '').trim();
+            return '<details class="wr-mui-acc"' + (i === 0 ? ' open' : '') + '>' +
+              '<summary>' + esc(t) + '<span class="wr-mui-accar">⌄</span></summary>' +
+              '<div class="wr-mui-accbody">' + nl(body) + '</div></details>';
+          }).join('') + '</div></div>';
+        break;
+      }
+      case 'muistepper': {
+        var msAcc = muiC(p.muiAccent, '#1976d2');
+        var msRows = String(p.stepItems || '').split(/\r?\n/).map(function (x) { return x.trim(); }).filter(Boolean);
+        var msAct = Math.max(1, Math.round(cnum(p, 'stepActive') || 1));
+        inner = '<div style="padding:' + (Number(p.padY) || 0) + 'px ' + (Number(p.padX) || 24) + 'px">' +
+          '<div class="wr-mui-steps" style="--wr-mui:' + msAcc + '">' + msRows.map(function (t, i) {
+            var n = i + 1, cls = n < msAct ? ' is-done' : (n === msAct ? ' is-active' : '');
+            return '<div class="wr-mui-step' + cls + '"><span class="wr-mui-stepdot">' + (n < msAct ? '✓' : n) + '</span>' +
+              '<span class="wr-mui-steplabel">' + esc(t) + '</span></div>';
+          }).join('') + '</div></div>';
+        break;
+      }
+      case 'muitable': {
+        var mtbAcc = muiC(p.muiAccent, '#1976d2');
+        var mtbHead = String(p.tableHead || '').split('|').map(function (x) { return x.trim(); }).filter(Boolean);
+        var mtbRows = rowsOf(p.tableRows);
+        inner = '<div style="padding:' + (Number(p.padY) || 0) + 'px ' + (Number(p.padX) || 24) + 'px">' +
+          '<div class="wr-mui-tablewrap" style="--wr-mui:' + mtbAcc + ';background:' + muiC(p.cardBg, '#ffffff') +
+          ';--wr-mui-r:' + Math.max(0, Math.round(cnum(p, 'radius') || 4)) + 'px">' +
+          '<table class="wr-mui-table"><thead><tr>' + mtbHead.map(function (h) {
+            return '<th>' + esc(h) + '</th>';
+          }).join('') + '</tr></thead><tbody>' + mtbRows.map(function (r) {
+            return '<tr>' + mtbHead.map(function (_h, i) {
+              var cell = String(r[i] == null ? '' : r[i]).trim();
+              if (i === 1 && cell) {
+                var dot = /完成|已完成|通过|正常/.test(cell) ? ' is-ok' : (/失败|异常|拒绝/.test(cell) ? ' is-bad' : ' is-run');
+                return '<td><span class="wr-mui-tag' + dot + '">' + esc(cell) + '</span></td>';
+              }
+              return '<td>' + esc(cell) + '</td>';
+            }).join('') + '</tr>';
+          }).join('') + '</tbody></table></div></div>';
+        break;
+      }
+      case 'muiavatar': {
+        var mvAcc = muiC(p.muiAccent, '#1976d2');
+        var mvRows = rowsOf(p.avaItems);
+        var mvSize = Math.max(24, Math.min(96, Math.round(cnum(p, 'avaSize') || 44)));
+        var mvOv = Math.max(0, Math.min(60, Math.round(cnum(p, 'avaOverlap') || 12)));
+        var mvBadge = String(p.showBadge || '0') === '1';
+        inner = '<div style="padding:' + (Number(p.padY) || 0) + 'px ' + (Number(p.padX) || 24) + 'px;' +
+          'text-align:' + (String(p.align) === 'center' ? 'center' : 'left') + '">' +
+          (p.title ? '<h3 class="wr-mui-avatitle">' + esc(p.title) + '</h3>' : '') +
+          (p.desc ? '<p class="wr-mui-avadesc">' + nl(p.desc) + '</p>' : '') +
+          '<div class="wr-mui-avarow" style="--wr-mui:' + mvAcc + ';' +
+          (String(p.align) === 'center' ? 'justify-content:center;' : '') + '">' +
+          '<div class="wr-mui-avastack">' + mvRows.map(function (r, i) {
+            var nm = String(r[0] || '').trim();
+            var em = String(r[1] || '').trim();
+            return '<span class="wr-mui-ava" title="' + esc(nm) + '" style="width:' + mvSize + 'px;height:' + mvSize +
+              'px;font-size:' + Math.round(mvSize * 0.44) + 'px;margin-left:' + (i ? -mvOv : 0) + 'px">' +
+              (em ? esc(em) : esc(nm.slice(0, 1) || '?')) + '</span>';
+          }).join('') + '</div>' +
+          (mvBadge ? '<span class="wr-mui-badge" style="min-width:' + Math.round(mvSize * 0.5) + 'px">' +
+            esc(p.badgeText || '0') + '</span>' : '') + '</div></div>';
+        break;
+      }
+      case 'muidialog': {
+        var mdAcc = muiC(p.muiAccent, '#1976d2');
+        var mdW = Math.max(240, Math.min(720, Math.round(cnum(p, 'dlgWidth') || 420)));
+        inner = '<div style="padding:' + (Number(p.padY) || 0) + 'px ' + (Number(p.padX) || 24) + 'px;text-align:' +
+          (String(p.align) === 'center' ? 'center' : 'left') + '">' +
+          '<div class="wr-mui-dialog" style="--wr-mui:' + mdAcc + ';max-width:' + mdW + 'px;' +
+          (String(p.align) === 'center' ? 'margin:0 auto;' : '') + 'background:' + muiC(p.cardBg, '#ffffff') +
+          ';border-radius:' + Math.max(0, Math.round(cnum(p, 'radius') || 4)) + 'px">' +
+          '<h3>' + esc(p.title || '确认操作') + '</h3>' +
+          (p.desc ? '<p>' + nl(p.desc) + '</p>' : '') +
+          '<div class="wr-mui-dlgfoot">' +
+          (p.dlgCancel ? '<button type="button" class="wr-mui-btn is-text">' + esc(p.dlgCancel) + '</button>' : '') +
+          (p.dlgOk ? '<button type="button" class="wr-mui-btn is-contained">' + esc(p.dlgOk) + '</button>' : '') +
+          '</div></div></div>';
+        break;
+      }
+      case 'musnackbar': {
+        var snAcc = muiC(p.muiAccent, '#1976d2');
+        var snDark = String(p.snackDark || '1') === '1';
+        var snPlace = String(p.snackPlace || 'center');
+        inner = '<div style="padding:' + (Number(p.padY) || 0) + 'px ' + (Number(p.padX) || 24) + 'px">' +
+          '<div class="wr-mui-snackwrap" style="justify-content:' +
+          (snPlace === 'left' ? 'flex-start' : (snPlace === 'right' ? 'flex-end' : 'center')) + '">' +
+          '<div class="wr-mui-snack' + (snDark ? ' is-dark' : '') + '" style="--wr-mui:' + snAcc +
+          ';border-radius:' + Math.max(0, Math.round(cnum(p, 'radius') || 4)) + 'px">' +
+          '<span class="wr-mui-snacktext">' + esc(p.snackText || '') + '</span>' +
+          (p.snackAction ? '<button type="button" class="wr-mui-snackbtn">' + esc(p.snackAction) + '</button>' : '') +
+          '</div></div></div>';
+        break;
+      }
+      case 'muislider': {
+        var slAcc = muiC(p.muiAccent, '#1976d2');
+        var slMin = Number(p.sliderMin);
+        var slMax = Number(p.sliderMax);
+        if (!isFinite(slMin)) slMin = 0;
+        if (!isFinite(slMax) || slMax <= slMin) slMax = slMin + 100;
+        var slVal = Number(p.sliderValue);
+        if (!isFinite(slVal)) slVal = Math.round((slMin + slMax) / 2);
+        slVal = Math.min(slMax, Math.max(slMin, slVal));
+        var slPct = Math.round((slVal - slMin) / (slMax - slMin) * 100);
+        inner = '<div style="padding:' + (Number(p.padY) || 0) + 'px ' + (Number(p.padX) || 24) + 'px">' +
+          '<div class="wr-mui-slider" style="--wr-mui:' + slAcc + ';--wr-mui-pct:' + slPct + '%">' +
+          '<div class="wr-mui-sliderhead"><span>' + esc(p.sliderLabel || '') + '</span>' +
+          '<b>' + esc(String(slVal)) + (p.sliderUnit ? esc(String(p.sliderUnit)) : '') + '</b></div>' +
+          '<input type="range" min="' + slMin + '" max="' + slMax + '" value="' + slVal +
+          '" step="1" aria-label="' + esc(p.sliderLabel || '滑块') + '">' +
+          (String(p.showMarks || '0') === '1'
+            ? '<div class="wr-mui-slidermarks"><span>' + esc(String(slMin)) + '</span><span>' + esc(String(slMax)) + '</span></div>'
+            : '') +
+          '</div></div>';
+        break;
+      }
       default:
         inner = '<p>未知模块：' + esc(b.type) + '</p>';
     }
@@ -7613,6 +8174,11 @@
         if (mImg) attrs += ' data-wr-mimg="' + esc(resolveMedia(mImg)) + '"';
         var mHref = String(cv(p, 'trigModalHref') || '').trim();
         if (mHref) attrs += ' data-wr-mhref="' + esc(safeUrl(mHref, '')) + '"';
+        var mbj = modalBtnsJSON(p, 'trigModalBtns');
+        if (mbj) attrs += ' data-wr-mbtns="' + esc(mbj) + '"';
+      } else if (tAct === 'link') {
+        var tHref = String(cv(p, 'trigLink') || '').trim();
+        if (tHref) attrs += ' data-wr-href="' + esc(safeUrl(tHref, '')) + '"';
       } else {
         var tTgt = String(cv(p, 'trigTarget') || '');
         if (tTgt) attrs += ' data-wr-target="' + esc(tTgt) + '"';
@@ -7623,6 +8189,8 @@
     // 整块链接：铺一层绝对定位的透明 <a> 覆盖整个模块（容器本身不铺，避免挡住子模块点击）。
     // 放进 inner 里，让下方 decorateLinks 统一处理 href 白名单与 target/rel；CSS 里把内部真实
     // 链接 / 按钮抬到更高层级，保证它们仍可点击。
+    // 内嵌元素动作：属性得在整块链接铺上去之前写好，否则会先命中 .wr-blocklink
+    inner = applyInnerAct(inner, p);
     var wholeHref = String(cv(p, 'boxHref') || '').trim();
     if (wholeHref && !isContainer(b)) {
       inner += '<a class="wr-blocklink" href="' + esc(safeUrl(wholeHref, '#')) + '"' +
@@ -9128,6 +9696,166 @@
     })(state.blocks, 0);
     return out;
   }
+
+  /* ---------- 内嵌元素动作 ----------
+     让组件内部第 N 个按钮 / 链接自己带动作（弹窗 / 显示模块 / 滚动 / 闪动），
+     而不是整块被点。运行时 wrTriggerRun 本来就是全局事件委托，
+     所以这里只要把 data-wr-* 属性写到那个元素上，导出后天然生效。 */
+  /* MUI elevation 阴影：0 = 无，1~3 = 逐级加深，值越大越"浮" */
+  /* 选项留空时 safePaint 会返回空串，直接塞进 var(--wr-mui:) 会让整条声明失效，
+     所以这里补一层兜底：空值一律回落到默认色。 */
+  /* 弹窗按钮组：一行一个 "文字 | 动作 | 参数"
+     动作 close / link / reveal / scroll / pop；reveal、scroll 的参数写模块序号（1 起）。 */
+  function modalBtnList(p, key) {
+    var raw = String(p[key] || '');
+    var out = [];
+    raw.split(/\r?\n/).forEach(function (line) {
+      line = String(line).trim();
+      if (!line) return;
+      var parts = line.split('|');
+      var t = String(parts[0] || '').trim();
+      if (!t) return;
+      var a = String(parts[1] || '').trim().toLowerCase();
+      var v = String(parts[2] || '').trim();
+      if (['close', 'link', 'reveal', 'scroll', 'pop'].indexOf(a) < 0) a = 'close';
+      out.push({ t: t, a: a, v: v });
+    });
+    return out;
+  }
+  /* 画布里所有模块的展开顺序（含容器子模块），用来把「第 2 个模块」解析成真实 ID */
+  function pageOrderBlocks() {
+    var list = [];
+    (function walk(arr) {
+      (arr || []).forEach(function (b) {
+        if (!b || !b.type) return;
+        list.push(b);
+        walk(b.children);
+      });
+    })(state.blocks);
+    return list;
+  }
+  function resolveTargetRef(ref) {
+    var v = String(ref || '').trim();
+    if (!v) return '';
+    var list = pageOrderBlocks();
+    if (/^\d+$/.test(v)) {
+      var i = Number(v) - 1;
+      return (list[i] && list[i].id) ? list[i].id : '';
+    }
+    for (var k = 0; k < list.length; k++) if (list[k].id === v) return v;
+    return '';
+  }
+  function modalBtnsHint() {
+    var list = pageOrderBlocks();
+    var map = list.slice(0, 10).map(function (x, i) {
+      var lab = ASSET_MAP[x.type] ? ASSET_MAP[x.type].label : x.type;
+      return (i + 1) + '=' + lab;
+    }).join('、');
+    return '<p class="prop-hint">写法：<b>文字 | 动作 | 参数</b>，一行一个按钮。动作可用 ' +
+      'close（关闭）、link（参数填网址）、reveal（揭开后滚过去）、scroll（滚过去）、pop（闪一下）；' +
+      'reveal / scroll 的参数填<b>模块序号</b>：' + (map || '（画布还是空的）') +
+      (list.length > 10 ? ' …' : '') + '</p>';
+  }
+  function modalBtnsJSON(p, key) {
+    var rows = modalBtnList(p, key);
+    if (!rows.length) return '';
+    var out = rows.map(function (r) {
+      var v = r.v;
+      if (r.a === 'reveal' || r.a === 'scroll') v = resolveTargetRef(v);
+      if (r.a === 'link') v = safeUrl(v, '');
+      return { t: r.t, a: r.a, v: v };
+    }).filter(function (r) { return r.a !== 'link' || r.v; })
+      .filter(function (r) { return (r.a !== 'reveal' && r.a !== 'scroll') || r.v; });
+    return out.length ? JSON.stringify(out) : '';
+  }
+  function muiC(v, fb) { return safePaint(v, '') || fb; }
+  function muiShadow(n) {
+    n = Math.max(0, Math.min(12, Number(n) || 0));
+    if (!n) return '';
+    var a = (0.06 + n * 0.012).toFixed(3), b = (0.14 + n * 0.02).toFixed(3);
+    return 'box-shadow:0 ' + (n) + 'px ' + (n * 2) + 'px rgba(0,0,0,' + a + '),0 ' +
+      (n * 2) + 'px ' + (n * 5) + 'px rgba(0,0,0,' + b + ');';
+  }
+  function innerActAttrs(p) {
+    var act = String(cv(p, 'iiAct') || '');
+    if (!act) return '';
+    var a = ' data-wr-trig="click" data-wr-act="' + esc(act) + '"';
+    if (String(cv(p, 'iiOnce') || '0') === '1') a += ' data-wr-once="1"';
+    if (act === 'modal') {
+      a += ' data-wr-mtitle="' + esc(String(p.iiTitle || '')) + '"' +
+        ' data-wr-mbody="' + esc(String(p.iiBody || '')).replace(/\n/g, '&#10;') + '"' +
+        ' data-wr-mbtn="' + esc(String(p.iiBtn || '')) + '"' +
+        ' data-wr-msize="' + esc(String(p.iiSize || 'md')) + '"';
+      var href = String(p.iiHref || '').trim();
+      if (href) a += ' data-wr-mhref="' + esc(safeUrl(href, '')) + '"';
+      var iij = modalBtnsJSON(p, 'iiBtns');
+      if (iij) a += ' data-wr-mbtns="' + esc(iij) + '"';
+    } else if (act === 'reveal' || act === 'scroll' || act === 'toggle') {
+      var t = String(p.iiTarget || '');
+      if (t) a += ' data-wr-target="' + esc(t) + '"';
+    } else if (act === 'link') {
+      var lh = String(p.iiHref || '').trim();
+      if (lh) a += ' data-wr-href="' + esc(safeUrl(lh, '')) + '"';
+    }
+    return a;
+  }
+  function applyInnerAct(html, p) {
+    var attrs = innerActAttrs(p);
+    if (!attrs || !html) return html;
+    var nth = Math.max(1, Math.min(9, Math.round(Number(cv(p, 'iiNth')) || 1)));
+    var re = /<(a|button|span)\b([^>]*)>/gi, m, i = 0;
+    while ((m = re.exec(html))) {
+      var tag = m[1].toLowerCase();
+      // span 只认类名里带 btn / button 的，避免把普通文字也变成可点
+      if (tag === 'span' && !/class="[^"]*\b(btn|button)\b/i.test(m[2])) continue;
+      if (/wr-blocklink/.test(m[2]) || /data-wr-trig=/.test(m[2])) continue;
+      i++;
+      if (i !== nth) continue;
+      var extra = tag === 'span' ? ' role="button" tabindex="0"' : '';
+      return html.slice(0, m.index) + '<' + m[1] + m[2] + attrs + extra + '>' +
+        html.slice(m.index + m[0].length);
+    }
+    return html;
+  }
+  /* 面板里那块「内嵌元素动作」；不依赖整块触发是否开启，所以单独成组 */
+  function innerActGroupHTML(b) {
+    if (!b || !ASSET_MAP[b.type]) return '';
+    var p = b.p || {};
+    var act = String(p.iiAct || '');
+    var h = '<div class="prop-group"><h3>交互 · 内嵌按钮</h3>' +
+      '<p class="common-note">让组件里第 N 个按钮 / 链接自己去触发，而不是整块被点。卡片上的「了解更多」「立即购买」用这个最自然。</p>' +
+      fieldHTML(F.iiAct, act);
+    if (!act) return h + '</div>';
+    h += fieldHTML(F.iiNth, String(p.iiNth || 1));
+    if (act === 'modal') {
+      h += fieldHTML(F.iiTitle, p.iiTitle || '') +
+        fieldHTML(F.iiBody, p.iiBody || '') +
+        fieldHTML(F.iiBtn, p.iiBtn || '') +
+        fieldHTML(F.iiHref, p.iiHref || '') +
+        fieldHTML(F.iiSize, String(p.iiSize || 'md')) +
+        fieldHTML(F.iiBtns, p.iiBtns || '');
+      h += modalBtnsHint();
+    } else if (act === 'link') {
+      h += fieldHTML(F.iiHref, p.iiHref || '');
+    } else if (act === 'reveal' || act === 'scroll' || act === 'toggle') {
+      var opts = trigTargetOptions(b.id);
+      var cur = String(p.iiTarget || '');
+      if (!opts.length) {
+        h += '<p class="prop-hint">画布里还没有别的模块可以当目标。</p>';
+      } else {
+        h += '<div class="prop-field"><label>目标模块' +
+          (act === 'reveal' ? '<span class="opt">导出时默认隐藏，点了才出现</span>' : '<span class="opt">点了平滑滚过去</span>') +
+          '</label><select class="prop-select" data-key="iiTarget">' +
+          '<option value=""' + (cur ? '' : ' selected') + '>— 选一个模块 —</option>' +
+          opts.map(function (o) {
+            return '<option value="' + esc(o.id) + '"' + (o.id === cur ? ' selected' : '') + '>' + esc(o.label) + '</option>';
+          }).join('') + '</select></div>';
+      }
+    }
+    h += fieldHTML(F.iiOnce, String(p.iiOnce || '0'));
+    h += '<p class="prop-hint">改完点「▶ 在画布里试一下」验证。</p>';
+    return h + '</div>';
+  }
   function trigGroupHTML(b) {
     if (!b || !ASSET_MAP[b.type]) return '';
     var p = b.p || {};
@@ -9136,7 +9864,7 @@
     var h = '<div class="prop-group trig-group"><h3>交互 · 按下触发</h3>' +
       '<p class="common-note">给这个组件挂一个动作：点一下弹出弹窗、显示另一个模块、跳到某处。只在预览和导出页生效，编辑时点击仍然是选中模块。</p>' +
       fieldHTML(F.trigOn, on);
-    if (!on) return h + '</div>';
+    if (!on) return h + '</div>' + innerActGroupHTML(b);
     h += fieldHTML(F.trigAct, act);
     if (act === 'modal') {
       h += fieldHTML(F.trigModalTitle, p.trigModalTitle || '');
@@ -9145,8 +9873,12 @@
       h += fieldHTML(F.trigModalBtn, p.trigModalBtn || '');
       h += fieldHTML(F.trigModalHref, p.trigModalHref || '');
       h += fieldHTML(F.trigModalSize, String(p.trigModalSize || 'md'));
-      h += '<p class="prop-hint">弹窗里点遮罩、右上角 ✕、Esc 都能关掉；配图会等比铺满弹窗宽度。</p>';
-    } else if (act === 'reveal' || act === 'scroll') {
+      h += fieldHTML(F.trigModalBtns, p.trigModalBtns || '');
+      h += modalBtnsHint();
+      h += '<p class="prop-hint">弹窗里点遮罩、右上角 ✕、Esc 都能关掉；按钮组里的每个按钮各自带动作。</p>';
+    } else if (act === 'link') {
+      h += fieldHTML(F.trigLink, p.trigLink || '');
+    } else if (act === 'reveal' || act === 'scroll' || act === 'toggle') {
       var opts = trigTargetOptions(b.id);
       var cur = String(p.trigTarget || '');
       if (!opts.length) {
@@ -9165,7 +9897,7 @@
     }
     h += fieldHTML(F.trigOnce, String(p.trigOnce || '0'));
     h += '<button type="button" class="common-reset" data-pact="trytrig">▶ 在画布里试一下</button>';
-    return h + '</div>';
+    return h + '</div>' + innerActGroupHTML(b);
   }
   function dbGroupHTML(b) {
     var a = ASSET_MAP[b.type];
@@ -13561,12 +14293,29 @@
         '<div class="wr-modal-img" hidden></div>' +
         '<h3 class="wr-modal-title"></h3>' +
         '<div class="wr-modal-body"></div>' +
-        '<div class="wr-modal-foot"><a class="wr-modal-btn" hidden></a>' +
+        '<div class="wr-modal-foot"><div class="wr-modal-btns"></div>' +
+        '<a class="wr-modal-btn" hidden></a>' +
         '<button class="wr-modal-skip" type="button" data-close="1">关闭</button></div>' +
         '</div>';
       document.body.appendChild(MODAL);
       MODAL.addEventListener('click', function (e) {
         var t = e.target;
+        // 弹窗里的按钮组：每个按钮自带动作
+        var bEl = (t && t.closest) ? t.closest('[data-md-idx]') : null;
+        if (bEl) {
+          e.preventDefault();
+          var c2 = MODAL.__cfg || {};
+          var item = (c2.btns || [])[Number(bEl.getAttribute('data-md-idx'))];
+          if (!item) return;
+          if (item.a === 'link') {
+            if (item.v) window.open(item.v, '_blank', 'noopener');
+            return;
+          }
+          close();
+          if (item.a === 'close') return;
+          actOn(item.a, byId(item.v || ''));
+          return;
+        }
         if (t && t.closest && t.closest('[data-close]')) {
           e.preventDefault();
           close();
@@ -13622,6 +14371,19 @@
         }
         btn.hidden = false;
       } else { btn.hidden = true; }
+      m.__cfg = cfg;
+      var box2 = m.querySelector('.wr-modal-btns');
+      if (box2) {
+        box2.innerHTML = '';
+        (cfg.btns || []).forEach(function (b, i) {
+          var el2 = document.createElement('button');
+          el2.type = 'button';
+          el2.className = 'wr-modal-btn2' + (b.a === 'link' ? ' is-primary' : '');
+          el2.setAttribute('data-md-idx', String(i));
+          el2.textContent = b.t;
+          box2.appendChild(el2);
+        });
+      }
       m.className = 'wr-modal is-open is-' + size;
       document.documentElement.classList.add('wr-modal-open');
     }
@@ -13632,6 +14394,31 @@
     function pulse(t) {
       t.classList.add('wr-trig-pulse');
       setTimeout(function () { t.classList.remove('wr-trig-pulse'); }, 780);
+    }
+    /* 一个动作落到某个模块上：reveal 揭开、toggle 来回切、pop 闪一下、scroll 滚过去 */
+    function actOn(act, t) {
+      if (!t || !act) return;
+      if (act === 'toggle') {
+        if (t.hasAttribute('hidden')) {
+          t.removeAttribute('hidden');
+          t.classList.add('wr-trig-in');
+          setTimeout(function () { t.classList.remove('wr-trig-in'); }, 720);
+        } else {
+          t.setAttribute('hidden', '');
+        }
+        return;
+      }
+      if (act === 'reveal' && t.hasAttribute('hidden')) {
+        t.removeAttribute('hidden');
+        t.classList.add('wr-trig-in');
+        setTimeout(function () { t.classList.remove('wr-trig-in'); }, 720);
+      } else if (act === 'pop' || act === 'reveal') {
+        pulse(t);
+      }
+      if (act === 'scroll' || act === 'reveal') {
+        try { t.scrollIntoView({ behavior: 'smooth', block: act === 'reveal' ? 'center' : 'start' }); }
+        catch (err) { t.scrollIntoView(); }
+      }
     }
     function fire(el) {
       if (!el || !el.getAttribute) return;
@@ -13647,23 +14434,20 @@
           img: el.getAttribute('data-wr-mimg') || '',
           btn: el.getAttribute('data-wr-mbtn') || '',
           href: el.getAttribute('data-wr-mhref') || '',
-          size: el.getAttribute('data-wr-msize') || 'md'
+          size: el.getAttribute('data-wr-msize') || 'md',
+          btns: (function () {
+            try { return JSON.parse(el.getAttribute('data-wr-mbtns') || '[]'); }
+            catch (err) { return []; }
+          })()
         });
         return;
       }
-      var t = byId(el.getAttribute('data-wr-target') || '');
-      if (!t) return;
-      if (act === 'reveal' && t.hasAttribute('hidden')) {
-        t.removeAttribute('hidden');
-        t.classList.add('wr-trig-in');
-        setTimeout(function () { t.classList.remove('wr-trig-in'); }, 720);
-      } else if (act === 'pop' || act === 'reveal') {
-        pulse(t);
+      if (act === 'link') {
+        var lh = el.getAttribute('data-wr-href') || '';
+        if (lh) location.href = lh;
+        return;
       }
-      if (act === 'scroll' || act === 'reveal') {
-        try { t.scrollIntoView({ behavior: 'smooth', block: act === 'reveal' ? 'center' : 'start' }); }
-        catch (err) { t.scrollIntoView(); }
-      }
+      actOn(act, byId(el.getAttribute('data-wr-target') || ''));
     }
     var root = document.querySelector('.wr-page');
     if (root) {
@@ -13671,9 +14455,11 @@
         var el = e.target && e.target.closest ? e.target.closest('[data-wr-trig="click"]') : null;
         if (!el) return;
         var hit = e.target;
-        // 组件内部的链接 / 按钮 / 输入框保持原行为，只有整块链接让位给触发
-        if (hit.closest && hit.closest('a,button,input,select,textarea,label,summary') &&
-          !(hit.closest('a.wr-blocklink'))) return;
+        // 触发元素自己就是 a / button / role=button 时，由它自己触发，不能被下面的守卫拦掉。
+        // 这一条是「内嵌按钮动作」能生效的关键：以前这里会把内部按钮的点击一律放过。
+        var selfCtl = el.tagName === 'A' || el.tagName === 'BUTTON' || el.getAttribute('role') === 'button';
+        var ctl = hit.closest ? hit.closest('a,button,input,select,textarea,label,summary') : null;
+        if (!selfCtl && ctl && !(ctl.closest && ctl.closest('a.wr-blocklink'))) return;
         e.preventDefault();
         fire(el);
       });
@@ -13693,6 +14479,7 @@
       (list || []).forEach(function (b) {
         if (!b) return;
         if (String(cv(b.p, 'trigOn') || '')) n++;
+        if (String(cv(b.p, 'iiAct') || '')) n++;
         walk(b.children);
       });
     })(state.blocks);
@@ -13707,6 +14494,10 @@
         if (String(cv(b.p, 'trigOn') || '') && String(cv(b.p, 'trigAct') || '') === 'reveal') {
           var t = String(cv(b.p, 'trigTarget') || '');
           if (t) set[t] = 1;
+        }
+        if (String(cv(b.p, 'iiAct') || '') === 'reveal') {
+          var t2 = String(cv(b.p, 'iiTarget') || '');
+          if (t2) set[t2] = 1;
         }
         walk(b.children);
       });
