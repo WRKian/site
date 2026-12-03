@@ -173,6 +173,8 @@
       opts: [['none', '无'], ['soft', '轻微'], ['strong', '明显'], ['glow', '柔光']]
     },
     btnFull: { k: 'btnFull', label: '按钮宽度', type: 'seg', opts: [['0', '随文字'], ['1', '占满整行']] },
+    formMail: { k: 'formMail', label: '提交到邮箱', type: 'text', hint: '填了以后点「提交」会打开访客的邮件客户端，把填的内容写成邮件；留空则只做演示' },
+    formNote: { k: 'formNote', label: '表单下方小字', type: 'text', hint: '留空则不显示' },
     btnBorderWidth: { k: 'btnBorderWidth', label: '按钮边框粗细', type: 'range', min: 0, max: 4, unit: 'px', hint: '描边 / 幽灵样式下生效' },
     /* 导航内文字与链接 */
     navLinkColor: { k: 'navLinkColor', label: '菜单文字色', type: 'color', hint: '留空跟随导航栏文字色' },
@@ -423,7 +425,26 @@
     boxOverflow: { k: 'boxOverflow', label: '内容溢出', type: 'select', opts: [['visible', '显示'], ['hidden', '裁剪'], ['auto', '滚动']] },
     boxBorderColor: { k: 'boxBorderColor', label: '边框颜色', type: 'color', hint: '留空则不显示边框' },
     boxBorderWidth: { k: 'boxBorderWidth', label: '边框粗细', type: 'range', min: 0, max: 10, unit: 'px' },
-    boxShadow: { k: 'boxShadow', label: '投影', type: 'select', opts: [['none', '无'], ['sm', '轻微'], ['md', '中等'], ['lg', '明显']] },
+    /* --- 图片 / 画廊（20261203g 新增） --- */
+    imgFit: { k: 'imgFit', label: '填充方式', type: 'seg', opts: [['cover', '裁切填满'], ['contain', '完整显示']], hint: '只在设了「固定比例」时起作用' },
+    imgRatio: { k: 'imgRatio', label: '固定比例', type: 'seg', opts: [['auto', '原比例'], ['1:1', '1:1'], ['4:3', '4:3'], ['3:2', '3:2'], ['16:9', '16:9']], hint: '设了比例后图片会按比例裁切，不会把原图拉变形' },
+    imgHover: { k: 'imgHover', label: '悬停放大', type: 'seg', opts: [['0', '关'], ['1', '开']] },
+    gRatio: { k: 'gRatio', label: '图片比例', type: 'seg', opts: [['auto', '原比例'], ['1:1', '1:1'], ['4:3', '4:3'], ['3:2', '3:2'], ['16:9', '16:9']], hint: '统一每张图的比例，网格看起来才整齐' },
+    gHover: { k: 'gHover', label: '悬停放大', type: 'seg', opts: [['0', '关'], ['1', '开']] },
+    gCaption: { k: 'gCaption', label: '说明文字', type: 'seg', opts: [['1', '显示'], ['0', '隐藏']] },
+    /* --- 表格 --- */
+    tbZebra: { k: 'tbZebra', label: '斑马纹', type: 'seg', opts: [['0', '关'], ['1', '开']], hint: '隔行浅底，长表格更好读' },
+    tbCompact: { k: 'tbCompact', label: '行高', type: 'seg', opts: [['0', '标准'], ['1', '紧凑']] },
+    tbFirstBold: { k: 'tbFirstBold', label: '首列加粗', type: 'seg', opts: [['0', '关'], ['1', '开']] },
+    /* --- 卡片 --- */
+    iconBg: { k: 'iconBg', label: '图标底色', type: 'color', hint: '给图标加一块圆角色块，留空不加' },
+    iconShape: { k: 'iconShape', label: '色块形状', type: 'seg', opts: [['circle', '圆形'], ['square', '圆角方形']] },
+    cardBorder: { k: 'cardBorder', label: '卡片描边', type: 'color', hint: '留空不描边' },
+    /* --- 按钮 --- */
+    btnIcon: { k: 'btnIcon', label: '按钮图标', type: 'text', hint: '填一个字符，如 → ✓ ↗ ★' },
+    btnIconPos: { k: 'btnIconPos', label: '图标位置', type: 'seg', opts: [['right', '文字后'], ['left', '文字前']] },
+    btnHover: { k: 'btnHover', label: '悬停上浮', type: 'seg', opts: [['0', '关'], ['1', '开']] },
+    boxShadow: { k: 'boxShadow', label: '投影', type: 'select', opts: [['none', '无'], ['sm', '轻微'], ['md', '中等'], ['lg', '明显'], ['xl', '很强'], ['inner', '内阴影'], ['glow', '主色光晕']] },
     boxOpacity: { k: 'boxOpacity', label: '不透明度', type: 'range', min: 20, max: 100, unit: '%' },
     boxHover: {
       k: 'boxHover', label: '鼠标悬停', type: 'select', hint: '悬停时的反馈效果',
@@ -520,6 +541,8 @@
     boxMarginX: { k: 'boxMarginX', label: '左右外边距', type: 'range', min: 0, max: 120, unit: 'px' },
     /* 四边留白：叠层盒模型编辑器写这两个字段（"上 右 下 左"），留空则退回上面的上下 / 左右两档 */
     boxPad4: { k: 'boxPad4', label: '四边内边距', type: 'text', hint: '按「上 右 下 左」写，例如 24 32 24 32' },
+    mPadY: { k: 'mPadY', label: '手机上下留白', type: 'number', min: 0, max: 200, unit: 'px', hint: '只在窄屏（≤720px）生效；0 = 跟随桌面设置' },
+    mPadX: { k: 'mPadX', label: '手机左右留白', type: 'number', min: 0, max: 120, unit: 'px', hint: '0 = 跟随桌面设置' },
     boxMargin4: { k: 'boxMargin4', label: '四边外边距', type: 'text', hint: '按「上 右 下 左」写，例如 0 0 24 0' },
     boxTextAlign: { k: 'boxTextAlign', label: '文字对齐', type: 'seg', opts: [['', '默认'], ['left', '左'], ['center', '中'], ['right', '右'], ['justify', '两端']], hint: '覆盖模块内部的文字对齐，不改变模块自身位置' },
     boxTextIndent: { k: 'boxTextIndent', label: '段落首行缩进', type: 'range', min: 0, max: 4, unit: 'em', hint: '只作用于段落，标题不受影响；中文正文常用 2em' },
@@ -751,6 +774,7 @@
     boxBgImage: '', boxBgSize: 'cover', boxBgRepeat: 'no-repeat',
     boxBorderStyle: 'solid', boxPadY: 0, boxTextDeco: 'none',
     boxPadX: 0, boxMarginX: 0, boxTextAlign: '', boxTextIndent: 0, boxPad4: '', boxMargin4: '',
+    mPadY: 0, mPadX: 0,
     trigOn: '', trigAct: 'modal', trigTarget: '', trigModalTitle: '', trigModalBody: '', trigModalImg: '',
     trigModalBtn: '', trigModalHref: '', trigModalSize: 'md', trigOnce: '0',
     iiAct: '', iiNth: 1, iiTarget: '', iiTitle: '', iiBody: '', iiBtn: '', iiHref: '',
@@ -1013,17 +1037,17 @@
       fields: ['text', 'color', 'align', 'fontSize', 'padY', 'padX', 'bg'],
       d: { text: '这是一段正文。点击选中后，可以在右侧修改文字、颜色、字号和对齐方式。支持换行。', color: '#4a5a72', align: 'center', fontSize: 16, padY: 12, padX: 24, bg: '' } },
     { type: 'button', label: '按钮', ico: '▭', tone: 'gold',
-      fields: ['text', 'href', 'btnStyle', 'btnBg', 'btnColor', 'btnRadius', 'btnPadX', 'btnPadY', 'btnFontSize', 'btnWeight', 'btnShadow', 'btnBorderWidth', 'btnFull', 'align', 'padY', 'bg'],
-      d: { text: '点击按钮', href: '#', btnStyle: 'auto', btnBg: '#3b82f6', btnColor: '#ffffff', btnRadius: 10, btnPadX: 30, btnPadY: 13, btnFontSize: 15, btnWeight: '600', btnShadow: 'soft', btnBorderWidth: 0, btnFull: '0', radius: 10, align: 'center', padY: 20, padX: 24, bg: '' } },
+      fields: ['text', 'href', 'btnStyle', 'btnBg', 'btnColor', 'btnRadius', 'btnPadX', 'btnPadY', 'btnFontSize', 'btnWeight', 'btnShadow', 'btnBorderWidth', 'btnIcon', 'btnIconPos', 'btnHover', 'btnFull', 'align', 'padY', 'bg'],
+      d: { text: '点击按钮', href: '#', btnStyle: 'auto', btnBg: '#3b82f6', btnColor: '#ffffff', btnRadius: 10, btnPadX: 30, btnPadY: 13, btnFontSize: 15, btnWeight: '600', btnShadow: 'soft', btnBorderWidth: 0, btnIcon: '', btnIconPos: 'right', btnHover: '0', btnFull: '0', radius: 10, align: 'center', padY: 20, padX: 24, bg: '' } },
     { type: 'image', label: '图片', ico: '▧', tone: '',
-      fields: ['src', 'alt', 'caption', 'width', 'radius', 'align', 'padY', 'bg'],
-      d: { src: '', alt: '图片', caption: '', width: 100, radius: 12, align: 'center', padY: 18, padX: 24, bg: '' } },
+      fields: ['src', 'alt', 'caption', 'width', 'radius', 'imgRatio', 'imgFit', 'imgHover', 'align', 'padY', 'bg'],
+      d: { src: '', alt: '图片', caption: '', width: 100, radius: 12, imgRatio: 'auto', imgFit: 'cover', imgHover: '0', align: 'center', padY: 18, padX: 24, bg: '' } },
     { type: 'card', label: '卡片', ico: '▢', tone: '',
-      fields: ['emoji', 'title', 'desc', 'cardBg', 'color', 'radius', 'cardPadX', 'cardPadY', 'cardTitleSize', 'cardTextSize', 'cardIconSize', 'align', 'padY', 'bg'],
-      d: { emoji: '✦', title: '卡片标题', desc: '用一两句话说明这个模块要表达的重点。', cardBg: '#f3f7ff', color: '#16233a', radius: 16, cardPadX: 28, cardPadY: 28, cardTitleSize: 20, cardTextSize: 14, cardIconSize: 48, align: 'left', padY: 24, padX: 24, bg: '' } },
+      fields: ['emoji', 'title', 'desc', 'cardBg', 'color', 'radius', 'cardPadX', 'cardPadY', 'cardTitleSize', 'cardTextSize', 'cardIconSize', 'iconBg', 'iconShape', 'cardBorder', 'align', 'padY', 'bg'],
+      d: { emoji: '✦', title: '卡片标题', desc: '用一两句话说明这个模块要表达的重点。', cardBg: '#f3f7ff', color: '#16233a', radius: 16, cardPadX: 28, cardPadY: 28, cardTitleSize: 20, cardTextSize: 14, cardIconSize: 48, iconBg: '', iconShape: 'circle', cardBorder: '', align: 'left', padY: 24, padX: 24, bg: '' } },
     { type: 'grid', label: '三栏特性', ico: '▦', tone: 'violet',
-      fields: ['items', 'title', 'cols', 'cardBg', 'color', 'radius', 'cardPadX', 'cardPadY', 'cardTitleSize', 'cardTextSize', 'cardIconSize', 'align', 'padY', 'bg'],
-      d: { items: '⚡ | 快速上手 | 拖一拖就能搭出页面\n🎨 | 自由定制 | 颜色字号留白都能改\n↧ | 一键导出 | 得到独立可用的 HTML', title: '', cols: 3, cardBg: '#f5f8ff', color: '#16233a', radius: 14, cardPadX: 20, cardPadY: 26, cardTitleSize: 17, cardTextSize: 13, cardIconSize: 42, align: 'center', padY: 40, padX: 24, bg: '' } },
+      fields: ['items', 'title', 'cols', 'cardBg', 'color', 'radius', 'cardPadX', 'cardPadY', 'cardTitleSize', 'cardTextSize', 'cardIconSize', 'iconBg', 'iconShape', 'cardBorder', 'align', 'padY', 'bg'],
+      d: { items: '⚡ | 快速上手 | 拖一拖就能搭出页面\n🎨 | 自由定制 | 颜色字号留白都能改\n↧ | 一键导出 | 得到独立可用的 HTML', title: '', cols: 3, cardBg: '#f5f8ff', color: '#16233a', radius: 14, cardPadX: 20, cardPadY: 26, cardTitleSize: 17, cardTextSize: 13, cardIconSize: 42, iconBg: '', iconShape: 'circle', cardBorder: '', align: 'center', padY: 40, padX: 24, bg: '' } },
     { type: 'twocol', label: '双栏内容', ico: '▥', tone: '',
       fields: ['leftTitle', 'leftText', 'rightTitle', 'rightText', 'cardBg', 'color', 'radius', 'cardPadX', 'cardPadY', 'cardTitleSize', 'cardTextSize', 'padY', 'bg'],
       d: { leftTitle: '左边标题', leftText: '左栏的正文内容，可以写特点、说明或列表。', rightTitle: '右边标题', rightText: '右栏的正文内容，与左栏形成对照或补充。', cardBg: '#f5f8ff', color: '#16233a', radius: 14, cardPadX: 26, cardPadY: 26, cardTitleSize: 19, cardTextSize: 14, padY: 36, padX: 24, bg: '' } },
@@ -1053,7 +1077,7 @@
         radius: 16, padY: 24, padX: 24, bg: ''
       } },
     { type: 'form', label: '联系表单', ico: '✉', tone: 'violet',
-      fields: ['title', 'desc', 'btnText', 'btnStyle', 'btnBg', 'btnColor', 'btnRadius', 'btnPadX', 'btnPadY', 'btnFontSize', 'btnWeight', 'btnShadow', 'btnFull', 'inputBg', 'inputColor', 'inputPhColor', 'inputBorderColor', 'inputBorderWidth', 'inputRadius', 'inputPadX', 'inputPadY', 'color', 'bg', 'radius', 'padY'],
+      fields: ['title', 'desc', 'btnText', 'btnStyle', 'btnBg', 'btnColor', 'btnRadius', 'btnPadX', 'btnPadY', 'btnFontSize', 'btnWeight', 'btnShadow', 'btnFull', 'formMail', 'formNote', 'inputBg', 'inputColor', 'inputPhColor', 'inputBorderColor', 'inputBorderWidth', 'inputRadius', 'inputPadX', 'inputPadY', 'color', 'bg', 'radius', 'padY'],
       d: { title: '和我们聊聊', desc: '留下联系方式，我们会尽快回复。', btnText: '提交', btnStyle: 'auto', btnBg: '', btnColor: '', btnRadius: 8, btnPadX: 12, btnPadY: 12, btnFontSize: 14, btnWeight: '600', btnShadow: 'none', btnFull: '1', inputBg: '', inputColor: '', inputPhColor: '', inputBorderColor: '', inputBorderWidth: 1, inputRadius: 8, inputPadX: 13, inputPadY: 11, color: '#16233a', bg: '#f5f8ff', radius: 16, padY: 40, align: 'center', padX: 24 } }
   ];
   /* ---------- 分组归属 ---------- */
@@ -1113,8 +1137,8 @@
       fields: ['featureItems', 'title', 'cardBg', 'color', 'radius', 'gap', 'cardPadX', 'cardPadY', 'cardTitleSize', 'cardTextSize', 'cardIconSize', 'padY', 'bg'],
       d: { title: '为什么选择我们', featureItems: '⚡ | 开箱即用 | 无需安装，打开浏览器就能开始\n🎯 | 所见即所得 | 每次修改都能立刻看到效果\n↧ | 一键导出 | 生成一个可直接上传的 HTML 文件\n🔒 | 数据在本地 | 所有内容只保存在你的浏览器里', cardBg: '#f5f8ff', color: '#16233a', radius: 12, gap: 14, cardPadX: 20, cardPadY: 20, cardTitleSize: 16, cardTextSize: 13, cardIconSize: 38, align: 'left', padY: 36, padX: 24, bg: '' } },
     { type: 'gallery', label: '图片画廊', ico: '▩', tone: '', g: 'show',
-      fields: ['galleryItems', 'title', 'cols', 'gap', 'radius', 'color', 'bg', 'padY'],
-      d: { title: '作品展示', galleryItems: ' | 项目一\n | 项目二\n | 项目三', cols: 3, gap: 12, radius: 10, color: '#7a8aa3', align: 'center', padY: 32, padX: 24, bg: '' } },
+      fields: ['galleryItems', 'title', 'cols', 'gap', 'radius', 'gRatio', 'gHover', 'gCaption', 'color', 'bg', 'padY'],
+      d: { title: '作品展示', galleryItems: ' | 项目一\n | 项目二\n | 项目三', cols: 3, gap: 12, radius: 10, gRatio: 'auto', gHover: '0', gCaption: '1', color: '#7a8aa3', align: 'center', padY: 32, padX: 24, bg: '' } },
     { type: 'pricing', label: '价格方案', ico: '＄', tone: 'gold', g: 'show',
       fields: ['priceItems', 'title', 'href', 'btnStyle', 'btnBg', 'btnColor', 'btnRadius', 'btnPadX', 'btnPadY', 'btnFontSize', 'btnWeight', 'btnShadow', 'cardBg', 'color', 'radius', 'gap', 'cardPadX', 'cardPadY', 'cardTitleSize', 'cardTextSize', 'bg', 'padY'],
       d: { title: '选择适合你的方案', href: '#contact', priceItems: '入门版 | ¥0 | 无限页面；基础组件；本地保存 | 免费开始 | 0\n专业版 | ¥99/月 | 全部组件；自定义域名；优先支持 | 立即购买 | 1\n团队版 | ¥299/月 | 多人协作；品牌定制；专属顾问 | 联系销售 | 0', btnStyle: 'auto', btnBg: '', btnColor: '', btnRadius: 9, btnPadX: 11, btnPadY: 11, btnFontSize: 14, btnWeight: '600', btnShadow: 'none', cardBg: '#ffffff', color: '#16233a', radius: 16, gap: 16, cardPadX: 22, cardPadY: 28, cardTitleSize: 17, cardTextSize: 13, align: 'center', padY: 40, padX: 24, bg: '#f5f8ff' } },
@@ -1134,8 +1158,8 @@
       fields: ['logoItems', 'title', 'cardBg', 'color', 'radius', 'gap', 'bg', 'padY'],
       d: { title: '他们都在使用', logoItems: 'NORTH\nLUMEN\n像素工场\nATLAS\n青柠科技', cardBg: '#f5f8ff', color: '#5b6c86', radius: 10, gap: 12, align: 'center', padY: 36, padX: 24, bg: '' } },
     { type: 'table', label: '表格', ico: '▤', tone: '', g: 'show',
-      fields: ['tableData', 'title', 'cardBg', 'lineColor', 'color', 'bg', 'padY'],
-      d: { title: '方案对比', tableData: '功能 | 入门版 | 专业版\n页面数量 | 3 | 无限\n自定义域名 | — | 支持\n技术支持 | 社区 | 专属', cardBg: '#eef4ff', lineColor: '#e2eaf6', color: '#16233a', padY: 36, padX: 24, bg: '' } },
+      fields: ['tableData', 'title', 'cardBg', 'lineColor', 'tbZebra', 'tbCompact', 'tbFirstBold', 'color', 'bg', 'padY'],
+      d: { title: '方案对比', tableData: '功能 | 入门版 | 专业版\n页面数量 | 3 | 无限\n自定义域名 | — | 支持\n技术支持 | 社区 | 专属', cardBg: '#eef4ff', lineColor: '#e2eaf6', tbZebra: '0', tbCompact: '0', tbFirstBold: '0', color: '#16233a', padY: 36, padX: 24, bg: '' } },
     { type: 'code', label: '代码块', ico: '</>', tone: '', g: 'show',
       fields: ['codeLang', 'codeText', 'radius', 'padY', 'bg'],
       d: { codeLang: 'HTML', codeText: '<section class="hero">\n  <h1>Hello, World!</h1>\n  <p>用 WR Studio 搭出来的页面。</p>\n</section>', radius: 12, padY: 28, padX: 24, bg: '' } },
@@ -1748,7 +1772,7 @@
         radius: 0, padY: 18, padX: 24, bg: '', align: 'left'
       } },
     { type: 'mediatext', label: '图文左右', ico: '◧', tone: '', g: 'show',
-      fields: ['mgImg', 'mgTitle', 'mgText', 'mgBtn', 'mgHref', 'mgSide', 'mgRatio', 'mgImgH',
+      fields: ['mgImg', 'mgTitle', 'mgText', 'mgBtn', 'mgHref', 'mgSide', 'mgRatio', 'mgImgH', 'tdAccent',
         'gap', 'radius', 'cardBg', 'color', 'padY', 'padX', 'bg', 'align'],
       d: {
         mgImg: '', mgTitle: '把复杂的事说清楚', mgText: '左边一张图，右边一段话，是最稳的排版。\n图片能换边、能调比例，手机端自动上下堆叠。',
@@ -2942,7 +2966,15 @@
     if (bgiSrc && safeImg(bgiSrc)) {
       // 用双引号包裹，外层 style 属性经 esc() 后浏览器会还原成合法 CSS。
       // 剔除引号 / 反斜杠 / 括号 / 分号 / 花括号 / 空白，杜绝 url() 内逃逸出第二条声明
-      var bgiClean = bgiSrc.replace(/["'\\();{}\s<>]/g, '').replace(/(javascript|vbscript|expression)\s*:/gi, '');
+      // base64 的 data URI 里必须有「;」和「+」「=」：以前一律清掉分隔符，
+      // 结果 background-image 的 data URI 变成 data:image/svg+xmlbase64,…，图直接失效。
+      // 所以先按严格白名单整串校验，通过就原样使用；不通过才走原来的清洗。
+      var bgiClean = '';
+      if (/^data:image\/(png|jpe?g|gif|webp|svg\+xml|avif|bmp);base64,[A-Za-z0-9+/=]+$/i.test(bgiSrc)) {
+        bgiClean = bgiSrc;
+      } else {
+        bgiClean = bgiSrc.replace(/["'\\();{}\s<>]/g, '').replace(/(javascript|vbscript|expression)\s*:/gi, '');
+      }
       if (bgiClean && !/^(javascript|vbscript):/i.test(bgiClean)) {
         o.push('background-image:url("' + bgiClean + '")');
         o.push('background-size:' + (/^(cover|contain|auto)$/.test(cv(p, 'boxBgSize')) ? cv(p, 'boxBgSize') : 'cover'));
@@ -5066,13 +5098,14 @@
       '.wr-sf-f input:focus{outline:none;border-color:var(--wr-sf-ac,#2563eb)}',
       '.wr-sf-act{margin-top:18px;display:flex;justify-content:flex-end}',
       '.wr-sf-next,.wr-sf-submit{display:inline-block;padding:10px 20px;border-radius:9px;font-size:13.5px;font-weight:600;cursor:pointer}',
-      '.wr-sf-next{background:rgba(15,23,42,.06)}',
+      '.wr-sf-next{background:var(--wr-sf-ac,#3b82f6);color:#fff}',
       '.wr-sf-submit{color:#fff}',
       '.wr-sf-r:nth-of-type(1):checked ~ .wr-sf-panes .wr-sf-p0,.wr-sf-r:nth-of-type(2):checked ~ .wr-sf-panes .wr-sf-p1,.wr-sf-r:nth-of-type(3):checked ~ .wr-sf-panes .wr-sf-p2{display:block}',
       '.wr-sf-r:nth-of-type(1):checked ~ .wr-sf-bar .wr-sf-dot:nth-child(1),.wr-sf-r:nth-of-type(2):checked ~ .wr-sf-bar .wr-sf-dot:nth-child(-n+2),.wr-sf-r:nth-of-type(3):checked ~ .wr-sf-bar .wr-sf-dot{opacity:1}',
       '.wr-sf-r:nth-of-type(2):checked ~ .wr-sf-bar .wr-sf-dot:nth-child(1) i,.wr-sf-r:nth-of-type(3):checked ~ .wr-sf-bar .wr-sf-dot:nth-child(-n+2) i{background:var(--wr-sf-ac,#2563eb);color:#fff}',
       /* 证书墙 */
       '.wr-cert{display:grid}',
+      '@media(max-width:720px){.wr-cert{grid-template-columns:repeat(2,minmax(0,1fr))!important}}',
       '.wr-cert-card{margin:0;padding:22px 18px;text-align:center;transition:transform .2s ease,box-shadow .2s ease}',
       '.wr-cert-card:hover{transform:translateY(-3px);box-shadow:0 14px 30px rgba(15,23,42,.08)}',
       '.wr-cert-img{height:56px;display:grid;place-items:center;margin-bottom:12px}',
@@ -5406,6 +5439,11 @@
       '.wr-steps[data-shape="dot"] .wr-step-badge{width:20px;height:20px;flex-basis:20px;margin:12px}',
       '.wr-step-txt h4{margin:2px 0 6px;font-size:16px}',
       '.wr-step-txt p{margin:0;font-size:13.5px;line-height:1.7;opacity:.72}',
+      /* 手机上步骤条横排会把第 4 步挤出屏幕（44px 圆点 + 左右各 22px 内边距本身就已经超过 1/4 屏宽），
+         窄屏改成竖排，并把连接线从右边改成下面 */
+      '@media(max-width:720px){.wr-steps{flex-direction:column}' +
+        '.wr-steps:not(.no-line) .wr-step:not(:last-child)::after{left:38px;top:calc(100% - 4px);' +
+        'width:0;height:18px;border-top:0;border-left:2px dashed var(--wr-step-accent,#3b82f6)}}',
       /* 文章列表 */
       '.wr-post{overflow:hidden;border:1px solid rgba(0,0,0,.06);display:flex;flex-direction:column;transition:transform .3s,box-shadow .3s}',
       '.wr-post:hover{transform:translateY(-4px);box-shadow:0 16px 36px rgba(20,40,80,.12)}',
@@ -5482,7 +5520,7 @@
       /* 地址 / 门店卡 */
       '.wr-mapcard{display:flex;gap:20px;align-items:center;padding:26px 28px;border:1px solid rgba(0,0,0,.06)}',
       '.wr-map-ico{flex:0 0 60px;width:60px;height:60px;border-radius:16px;display:grid;place-items:center;' +
-        'font-size:30px;color:#fff;background:linear-gradient(135deg,#3b82f6,#8b5cf6)}',
+        'font-size:30px;color:#fff;background:var(--wr-accent,#3b82f6)}',
       '.wr-map-info{flex:1;min-width:0}',
       '.wr-map-info h3{margin:0 0 10px;font-size:18px}',
       '.wr-map-info ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}',
@@ -5605,6 +5643,19 @@
       '.wr-feature h4{margin:0 0 4px;font-size:16px}',
       '.wr-feature p{margin:0;font-size:13px;line-height:1.7;opacity:.72}',
       '.wr-gallery{display:grid}',
+      /* 20261203g：图片 / 画廊 / 表格 / 按钮的新属性 */
+      '.wr-img-zoom{transition:transform .5s cubic-bezier(.22,.8,.28,1)}',
+      '.wr-img-zoom:hover{transform:scale(1.04)}',
+      '.wr-gallery figure.is-zoom img{transition:transform .55s cubic-bezier(.22,.8,.28,1)}',
+      '.wr-gallery figure.is-zoom:hover img{transform:scale(1.06)}',
+      '.wr-table.is-zebra tbody tr:nth-child(even) td{background:rgba(15,23,42,.035)}',
+      '.wr-table.is-compact th,.wr-table.is-compact td{padding:7px 10px}',
+      '.wr-table.is-firstbold th:first-child,.wr-table.is-firstbold td:first-child{font-weight:650}',
+      '.wr-btn-lift{display:inline-block;transition:transform .18s ease,box-shadow .18s ease}',
+      '.wr-btn-lift:hover{transform:translateY(-2px);box-shadow:0 10px 22px rgba(15,23,42,.18)}',
+      /* 文章列表：渲染时写的是 grid-template-columns，但少了 display:grid，
+         结果「每行几篇」失效，三篇永远竖着排。补上这一条。 */
+      '.wr-posts{display:grid}',
       '.wr-gallery figure{margin:0}',
       '.wr-gallery img{width:100%;height:170px;object-fit:cover}',
       '.wr-gallery figcaption{margin-top:8px;font-size:12.5px;text-align:center;opacity:.75}',
@@ -5640,8 +5691,11 @@
       '.wr-pg-fill{height:100%;border-radius:999px}',
       '.wr-logos{display:flex;flex-wrap:wrap;gap:12px}',
       '.wr-logo-item{flex:1 1 120px;min-width:100px;text-align:center;padding:16px 10px;font-weight:700;letter-spacing:.04em;font-size:13px;text-decoration:none;color:inherit}',
-      '.wr-table-wrap{overflow-x:auto}',
+      '.wr-table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}',
       '.wr-table{width:100%;border-collapse:collapse;font-size:13.5px}',
+      /* 手机上四列表格如果继续按 100% 压，第一列会被挤成一字一行；给个下限让它横滑 */
+      '@media(max-width:720px){.wr-table{min-width:560px}' +
+        '.wr-table th:first-child,.wr-table td:first-child{white-space:nowrap}}',
       '.wr-table th,.wr-table td{padding:11px 14px;text-align:left;border-bottom:1px solid #e2eaf6}',
       '.wr-table th{font-weight:700}',
       '.wr-code{overflow:hidden;background:#0f1b2e;color:#dce8ff}',
@@ -6040,7 +6094,11 @@
       '.wr-layer[data-layer-pe="auto"]>section *{pointer-events:auto}',
       '.wr-shadow-sm{box-shadow:0 6px 18px rgba(20,40,80,.10)}',
       '.wr-shadow-md{box-shadow:0 12px 32px rgba(20,40,80,.16)}',
-      '.wr-shadow-lg{box-shadow:0 20px 52px rgba(20,40,80,.24)}'
+      '.wr-shadow-lg{box-shadow:0 20px 52px rgba(20,40,80,.24)}',
+      '.wr-shadow-xl{box-shadow:0 30px 72px rgba(12,24,48,.32)}',
+      '.wr-shadow-inner{box-shadow:inset 0 3px 14px rgba(12,24,48,.16)}',
+      '.wr-shadow-glow{box-shadow:0 12px 40px color-mix(in srgb,var(--wr-accent,#3b82f6) 38%,transparent),' +
+        '0 0 0 1px color-mix(in srgb,var(--wr-accent,#3b82f6) 26%,transparent)}'
     ].concat(tdCSS()).concat(muiCSS()).concat(blogCSS()).concat(structCSS()).concat(dataCSS()).concat(trigCSS()).concat(shapeCSS()).concat(extraCSS()).concat(fxCSS());
     // 同一组规则生成两份：导出页按视口宽度、编辑器画布按设备切换
     var mob = [
@@ -6711,7 +6769,15 @@
           radius: p.radius == null ? 10 : p.radius,
           padX: 30, padY: 13, fontSize: 15, weight: '600', shadow: 'soft'
         }));
-        inner = '<a href="' + esc(safeUrl(p.href, '#')) + '" style="' + oneBtn + '">' + esc(p.text) + '</a>';
+        var bIco = String(cv(p, 'btnIcon') || '').trim();
+        var bLabel = esc(p.text);
+        if (bIco) {
+          bLabel = String(cv(p, 'btnIconPos') || 'right') === 'left'
+            ? '<span style="margin-right:8px">' + esc(bIco) + '</span>' + bLabel
+            : bLabel + '<span style="margin-left:8px">' + esc(bIco) + '</span>';
+        }
+        inner = '<a' + (String(cv(p, 'btnHover') || '') === '1' ? ' class="wr-btn-lift"' : '') +
+          ' href="' + esc(safeUrl(p.href, '#')) + '" style="' + oneBtn + '">' + bLabel + '</a>';
         break;
       }
       case 'image': {
@@ -6730,7 +6796,16 @@
           else extra['aspect-ratio'] = '1 / 1';
           extra['object-fit'] = 'cover';
         }
-        inner = '<img' + (/px$/.test(wCss) ? ' data-fixedw="1"' : '') + ' src="' + esc(src) + '" alt="' + esc(p.alt || '') + '" loading="lazy" decoding="async" style="' + css(Object.assign({ width: wCss, 'border-radius': rCss, margin: alignMargin, display: 'block' }, extra)) + '">' +
+        // 固定比例：设了以后按比例裁切，避免原图比例把版式撑乱
+        var imgRatio = String(cv(p, 'imgRatio') || 'auto');
+        if (imgRatio !== 'auto') {
+          extra['aspect-ratio'] = imgRatio.replace(':', ' / ');
+          extra.height = 'auto';
+          extra.width = '100%';
+          extra['object-fit'] = String(cv(p, 'imgFit') || 'cover') === 'contain' ? 'contain' : 'cover';
+        }
+        var imgZoom = String(cv(p, 'imgHover') || '') === '1';
+        inner = '<img' + (imgZoom ? ' class="wr-img-zoom"' : '') + (/px$/.test(wCss) ? ' data-fixedw="1"' : '') + ' src="' + esc(src) + '" alt="' + esc(p.alt || '') + '" loading="lazy" decoding="async" style="' + css(Object.assign({ width: wCss, 'border-radius': rCss, margin: alignMargin, display: 'block' }, extra)) + '">' +
           (p.caption ? '<p style="' + css({ 'font-size': '13px', color: '#7c8ca6', 'margin-top': '12px', 'text-align': p.align || 'center' }) + '">' + esc(p.caption) + '</p>' : '');
         break;
       }
@@ -6740,8 +6815,22 @@
         var cPadX = pnum(p, 'cardPadX', 28, 0, 80), cPadY = pnum(p, 'cardPadY', 28, 0, 80);
         var cTitle = pnum(p, 'cardTitleSize', 20, 8, 40), cText = pnum(p, 'cardTextSize', 14, 8, 40);
         var cIcon = pnum(p, 'cardIconSize', 48, 12, 160);
-        inner = '<div style="' + css({ background: paint(p.cardBg, '#f3f7ff'), 'border-radius': (p.radius || 0) + 'px', padding: cPadY + 'px ' + cPadX + 'px', 'text-align': p.align || 'left', color: p.color || page.text }) + '">' +
-          mediaHTML(p.emoji, { size: cIcon, font: Math.round(cIcon * 0.62), fit: 'contain', margin: cardIconMargin, alt: p.title }) +
+        var cIcoBg = String(cv(p, 'iconBg') || '').trim();
+        var cIco = mediaHTML(p.emoji, {
+          size: Math.round(cIcon * (cIcoBg ? 0.56 : 1)),
+          font: Math.round(cIcon * (cIcoBg ? 0.34 : 0.62)),
+          fit: 'contain', margin: cIcoBg ? '0' : cardIconMargin, alt: p.title
+        });
+        if (cIcoBg) {
+          cIco = '<div style="width:' + cIcon + 'px;height:' + cIcon + 'px;border-radius:' +
+            (String(cv(p, 'iconShape') || 'circle') === 'square' ? '16px' : '50%') +
+            ';background:' + safeCssColor(cIcoBg) + ';display:flex;align-items:center;justify-content:center;margin:' +
+            cardIconMargin + '">' + cIco + '</div>';
+        }
+        var cBorder = String(cv(p, 'cardBorder') || '').trim();
+        var cBoxStyle = { background: paint(p.cardBg, '#f3f7ff'), 'border-radius': (p.radius || 0) + 'px', padding: cPadY + 'px ' + cPadX + 'px', 'text-align': p.align || 'left', color: p.color || page.text };
+        if (cBorder) cBoxStyle.border = '1px solid ' + safeCssColor(cBorder);
+        inner = '<div style="' + css(cBoxStyle) + '">' + cIco +
           '<h3 style="' + css({ margin: '0 0 10px', 'font-size': cTitle + 'px', color: p.color || page.text }) + '">' + esc(p.title) + '</h3>' +
           '<p style="' + css({ margin: '0', 'font-size': cText + 'px', 'line-height': '1.8', color: p.color || page.text, opacity: '.78' }) + '">' + nl(p.desc) + '</p></div>';
         break;
@@ -6753,11 +6842,25 @@
         var gPadX = pnum(p, 'cardPadX', 20, 0, 80), gPadY = pnum(p, 'cardPadY', 26, 0, 80);
         var gTitle = pnum(p, 'cardTitleSize', 17, 8, 40), gText = pnum(p, 'cardTextSize', 13, 8, 40);
         var gIcon = pnum(p, 'cardIconSize', 42, 12, 160);
+        var gIcoBg = String(cv(p, 'iconBg') || '').trim();
+        var gBorder = String(cv(p, 'cardBorder') || '').trim();
+        var gShape = String(cv(p, 'iconShape') || 'circle') === 'square' ? '16px' : '50%';
         inner = (p.title ? '<h2 style="' + css({ 'font-size': clampFont(30), margin: '0 0 24px', color: p.color || page.text }) + '">' + esc(p.title) + '</h2>' : '') +
           '<div class="wr-cols" data-wr-list="items" style="display:grid;grid-template-columns:repeat(' + Math.max(1, Math.min(6, Number(p.cols) || 3)) + ',1fr);gap:16px;text-align:' + (p.align || 'center') + '">' +
           rowsG.map(function (r) {
-            return '<div style="' + css({ background: paint(p.cardBg, '#f5f8ff'), 'border-radius': (p.radius || 0) + 'px', padding: gPadY + 'px ' + gPadX + 'px', color: p.color || page.text }) + '">' +
-              mediaHTML(r.a, { size: gIcon, font: Math.round(gIcon * 0.66), fit: 'contain', margin: gIconMargin, alt: r.b }) +
+            var gIco = mediaHTML(r.a, {
+              size: Math.round(gIcon * (gIcoBg ? 0.58 : 1)),
+              font: Math.round(gIcon * (gIcoBg ? 0.36 : 0.66)),
+              fit: 'contain', margin: gIcoBg ? '0' : gIconMargin, alt: r.b
+            });
+            if (gIcoBg) {
+              gIco = '<div style="width:' + gIcon + 'px;height:' + gIcon + 'px;border-radius:' + gShape +
+                ';background:' + safeCssColor(gIcoBg) + ';display:flex;align-items:center;justify-content:center;margin:' +
+                gIconMargin + '">' + gIco + '</div>';
+            }
+            var gCardStyle = { background: paint(p.cardBg, '#f5f8ff'), 'border-radius': (p.radius || 0) + 'px', padding: gPadY + 'px ' + gPadX + 'px', color: p.color || page.text };
+            if (gBorder) gCardStyle.border = '1px solid ' + safeCssColor(gBorder);
+            return '<div style="' + css(gCardStyle) + '">' + gIco +
               '<h3 style="' + css({ margin: '0 0 8px', 'font-size': gTitle + 'px', color: p.color || page.text }) + '">' + esc(r.b) + '</h3>' +
               '<p style="' + css({ margin: '0', 'font-size': gText + 'px', 'line-height': '1.7', opacity: '.75' }) + '">' + esc(r.c) + '</p></div>';
           }).join('') + '</div>';
@@ -6843,15 +6946,20 @@
           '<h3 style="margin:0 0 8px;font-size:24px">' + esc(p.title) + '</h3>' +
           '<p style="margin:0 0 22px;font-size:14px;opacity:.72">' + nl(p.desc) + '</p>' +
           // 纯静态演示：不用 <form>，避免点提交把字段拼进 URL 并刷新页面
-          '<div class="wr-form" role="group" aria-label="联系表单（演示）" style="display:grid;gap:12px;' + phVars(p) + '">' +
+          '<div class="wr-form" role="group" aria-label="联系表单" data-wr-mail="' +
+          esc(String(p.formMail || '').trim()) + '" style="display:grid;gap:12px;' + phVars(p) + '">' +
           '<input type="text" aria-label="你的称呼" placeholder="你的称呼" style="' + css(inputSkin(p, { full: true, radius: 8, padX: 13, padY: 11, borderColor: '#d8e2f0' })) + '">' +
           '<input type="email" aria-label="邮箱地址" placeholder="邮箱地址" style="' + css(inputSkin(p, { full: true, radius: 8, padX: 13, padY: 11, borderColor: '#d8e2f0' })) + '">' +
           '<textarea aria-label="想说的话" placeholder="想说的话" rows="3" style="' + css(inputSkin(p, { full: true, radius: 8, padX: 13, padY: 11, borderColor: '#d8e2f0' })) + 'resize:vertical">' + '</textarea>' +
-          '<button type="button" style="' + css(btnSkin(p, {
+          '<button type="button" data-wr-send="1" style="' + css(btnSkin(p, {
             bg: page.accent, color: '#fff', radius: 8, padX: 12, padY: 12, fontSize: 14, weight: '600', shadow: 'none',
             extra: { cursor: 'pointer' }
           })) + '">' + esc(p.btnText || '提交') + '</button>' +
-          '<small style="opacity:.55;font-size:11px">演示表单，未接入后端</small></div></div>';
+          (function () {
+            var note = p.formNote == null ? '演示表单，未接入后端' : String(p.formNote).trim();
+            if (!note) return '';
+            return '<small style="opacity:.55;font-size:11px">' + esc(note) + '</small>';
+          })() + '</div></div>';
         break;
       /* ===== 导航与框架 ===== */
       case 'navbar': {
@@ -6942,14 +7050,26 @@
       }
       case 'gallery': {
         var gRows = rowCells(p.galleryItems);
+        var gRatio = String(cv(p, 'gRatio') || 'auto');
+        var gZoom = String(cv(p, 'gHover') || '') === '1';
+        var gCap = String(cv(p, 'gCaption') || '1') !== '0';
+        var gRad = (p.radius || 0) + 'px';
         inner = head + '<div class="wr-gallery" data-wr-list="galleryItems" style="' + css({
           'grid-template-columns': gridCols(p.cols, 3), gap: (p.gap == null ? 12 : p.gap) + 'px', color: p.color || page.text
         }) + '">' + gRows.map(function (r) {
           var cap = r.slice(1).join(' ');
-          return '<figure><img src="' + esc(resolveMedia(r[0]) || PLACEHOLDER_IMG) + '" alt="' + esc(cap) +
-            '" loading="lazy" decoding="async" style="' +
-            css({ 'border-radius': (p.radius || 0) + 'px' }) + '">' +
-            (cap ? '<figcaption>' + esc(cap) + '</figcaption>' : '') + '</figure>';
+          var gImg = { 'border-radius': gRad };
+          if (gRatio !== 'auto') {
+            gImg['aspect-ratio'] = gRatio.replace(':', ' / ');
+            gImg['object-fit'] = 'cover';
+            gImg.height = 'auto';
+            gImg.width = '100%';
+          }
+          return '<figure' + (gZoom ? ' class="is-zoom"' : '') +
+            ' style="' + css({ overflow: 'hidden', 'border-radius': gRad }) + '">' +
+            '<img src="' + esc(resolveMedia(r[0]) || PLACEHOLDER_IMG) + '" alt="' + esc(cap) +
+            '" loading="lazy" decoding="async" style="' + css(gImg) + '">' +
+            (cap && gCap ? '<figcaption>' + esc(cap) + '</figcaption>' : '') + '</figure>';
         }).join('') + '</div>';
         break;
       }
@@ -6966,7 +7086,7 @@
             weight: '600', shadow: 'none', full: true
           });
           if ((!p.btnStyle || p.btnStyle === 'auto') && !hot) {
-            pbtn.background = 'rgba(59,130,246,.1)';
+            pbtn.background = 'color-mix(in srgb, ' + safeCssColor(page.accent) + ' 12%, transparent)';
             pbtn.color = p.btnColor || p.color || page.text;
             pbtn.border = '0';
             pbtn['box-shadow'] = '';
@@ -6975,7 +7095,7 @@
             background: paint(p.cardBg, '#fff'), 'border-radius': (p.radius || 0) + 'px',
             padding: pnum(p, 'cardPadY', 28, 0, 80) + 'px ' + pnum(p, 'cardPadX', 22, 0, 80) + 'px',
             border: hot ? '2px solid ' + safeCssColor(page.accent) : '1px solid rgba(0,0,0,.08)',
-            'box-shadow': hot ? '0 14px 34px rgba(30,80,180,.13)' : ''
+            'box-shadow': hot ? '0 14px 34px rgba(16,26,36,.12)' : ''
           }) + '">' +
             (hot ? '<span class="wr-price-badge">推荐</span>' : '') +
             '<h3 style="margin:0;font-size:' + pnum(p, 'cardTitleSize', 17, 8, 40) + 'px">' + esc(r[0] || '') + '</h3>' +
@@ -7074,7 +7194,11 @@
       case 'table': {
         var tb = rowCells(p.tableData);
         var th = tb.length ? tb[0] : [];
-        inner = head + '<div class="wr-table-wrap"><table class="wr-table" style="color:' + esc(p.color || page.text) + '">' +
+        var tbCls = 'wr-table';
+        if (String(cv(p, 'tbZebra') || '') === '1') tbCls += ' is-zebra';
+        if (String(cv(p, 'tbCompact') || '') === '1') tbCls += ' is-compact';
+        if (String(cv(p, 'tbFirstBold') || '') === '1') tbCls += ' is-firstbold';
+        inner = head + '<div class="wr-table-wrap"><table class="' + tbCls + '" style="color:' + esc(p.color || page.text) + '">' +
           '<thead><tr>' + th.map(function (c) {
             return '<th style="' + css({ background: paint(p.cardBg, '#eef4ff'), 'border-bottom-color': p.lineColor || '#e2eaf6' }) + '">' + esc(c) + '</th>';
           }).join('') + '</tr></thead><tbody data-wr-list="tableData">' +
@@ -10437,6 +10561,7 @@
     { title: '模块配色', open: true, keys: ['boxColorLock', 'boxBg', 'boxBgImage', 'boxBgSize', 'boxBgRepeat', 'boxTextColor', 'boxAccent', 'boxLinkColor', 'boxBorderColor', 'boxBorderWidth', 'boxBorderStyle', 'boxRadius'] },
     { title: '文字排版', open: true, keys: ['boxFont', 'boxFontSize', 'boxLineHeight', 'boxLetterSpacing', 'boxFontWeight', 'boxTextAlign', 'boxTextIndent', 'boxTextTransform', 'boxTextDeco', 'boxTextShadow'] },
     { title: '尺寸与位置', open: false, keys: ['boxWidth', 'boxMaxWidth', 'boxMinHeight', 'boxHeight', 'boxAlign', 'boxOverflow'] },
+    { title: '手机端', open: false, keys: ['mPadY', 'mPadX'] },
     { title: '层叠 / 浮层', open: false, keys: ['layerMode', 'layerTarget', 'layerX', 'layerY', 'layerW', 'layerH', 'layerZ', 'layerRotate', 'layerPointer'] },
     { title: '边框与效果', open: false, keys: ['boxShadow', 'boxOpacity', 'boxHover', 'loopFx', 'boxFilter', 'boxBlend', 'boxBackdrop', 'boxRotate', 'boxScale'] },
     { title: '进入动画', open: false, keys: ['animIn', 'animDur', 'animDelay', 'animEase', 'animDist', 'animOnce'] },
@@ -11487,10 +11612,16 @@
     var normalFields = a.fields.filter(function (k) {
       return SUB_KEYS.indexOf(k) < 0 && DB_KEYS.indexOf(k) < 0 && TRIG_KEYS.indexOf(k) < 0;
     });
+    // 这些是「组件自己的细节参数」，类型是 seg / color，如果按类型分组会被打散到
+    // 外观和布局里，改一个图片比例要滚半天。单独收进「细节」组，放在内容下面。
+    var DETAIL_KEYS = ['imgRatio', 'imgFit', 'imgHover', 'gRatio', 'gHover', 'gCaption',
+      'tbZebra', 'tbCompact', 'tbFirstBold', 'iconBg', 'iconShape', 'cardBorder',
+      'btnIcon', 'btnIconPos', 'btnHover'];
     var groups = [
-      { title: '内容', fields: normalFields.filter(function (k) { return FIELD_MAP[k] && ['rows', 'textarea', 'text', 'code', 'select', 'media', 'film'].indexOf(FIELD_MAP[k].type) >= 0; }) },
-      { title: '外观', fields: normalFields.filter(function (k) { return FIELD_MAP[k] && FIELD_MAP[k].type === 'color'; }) },
-      { title: '布局', fields: normalFields.filter(function (k) { return FIELD_MAP[k] && ['range', 'seg'].indexOf(FIELD_MAP[k].type) >= 0; }) }
+      { title: '内容', fields: normalFields.filter(function (k) { return DETAIL_KEYS.indexOf(k) < 0 && FIELD_MAP[k] && ['rows', 'textarea', 'text', 'code', 'select', 'media', 'film'].indexOf(FIELD_MAP[k].type) >= 0; }) },
+      { title: '外观', fields: normalFields.filter(function (k) { return DETAIL_KEYS.indexOf(k) < 0 && FIELD_MAP[k] && FIELD_MAP[k].type === 'color'; }) },
+      { title: '布局', fields: normalFields.filter(function (k) { return DETAIL_KEYS.indexOf(k) < 0 && FIELD_MAP[k] && ['range', 'seg'].indexOf(FIELD_MAP[k].type) >= 0; }) },
+      { title: '细节', fields: normalFields.filter(function (k) { return DETAIL_KEYS.indexOf(k) >= 0; }) }
     ];
     var loc = findBlock(selectedId, state.blocks, null);
     var html = '<div class="prop-head"><h2>' + esc(a.label) + '</h2><p>模块 ID · ' + esc(b.id.slice(-6)) +
@@ -11516,6 +11647,7 @@
     // 先放文字内容，紧接着放按钮 / 输入框 / 导航 / 页脚这些「组件里的组件」，
     // 最后才是外观与布局，避免改按钮颜色时要一路滚到底。
     html += groupHTML(groups[0]);
+    html += groupHTML(groups[3]);
     html += themeStyleHTML(b);
     html += extraGroupHTML('按钮 · 独立设置', extraFields(a, BTN_KEYS),
       '这里只改当前模块里的按钮，不影响其他模块。留空 / 跟随组件时保持原来的样子。');
@@ -16111,7 +16243,10 @@
     function closeOverlays() { closePanel(); closeLb(); close(); }
     function byId(id) {
       if (!id) return null;
-      return document.querySelector('[data-wr-id="' + id + '"]') || document.querySelector('[data-id="' + id + '"]');
+      // data-wr-id 是模块内部 id；锚点（id="xxx"）也允许当目标用，写 #锚点 更直观
+      return document.querySelector('[data-wr-id="' + id + '"]') ||
+        document.querySelector('[data-id="' + id + '"]') ||
+        document.getElementById(id);
     }
     function pulse(t) {
       t.classList.add('wr-trig-pulse');
@@ -16373,16 +16508,28 @@
   function revealTargetSet() {
     var set = {};
     var HIDE = ['reveal'].concat(POP_ACTS);
+    // 目标可以写成模块 id、模块序号，或者锚点（anchorId）。
+    // 导出时是按 b.id 判断要不要加 hidden 的，所以这里要统一折算成真实 id，
+    // 否则「按钮 → 打开抽屉」用锚点填目标时，目标模块不会被藏起来，直接露在页面末尾。
+    var all = pageOrderBlocks();
+    function put(ref) {
+      var v = String(ref || '').trim();
+      if (!v) return;
+      set[v] = 1;
+      var rid = resolveTargetRef(v);
+      if (rid) set[rid] = 1;
+      for (var k = 0; k < all.length; k++) {
+        if (String(cv(all[k].p, 'anchorId') || '') === v) set[all[k].id] = 1;
+      }
+    }
     (function walk(list) {
       (list || []).forEach(function (b) {
         if (!b) return;
         if (String(cv(b.p, 'trigOn') || '') && HIDE.indexOf(String(cv(b.p, 'trigAct') || '')) >= 0) {
-          var t = String(cv(b.p, 'trigTarget') || '');
-          if (t) set[t] = 1;
+          put(cv(b.p, 'trigTarget'));
         }
         if (HIDE.indexOf(String(cv(b.p, 'iiAct') || '')) >= 0) {
-          var t2 = String(cv(b.p, 'iiTarget') || '');
-          if (t2) set[t2] = 1;
+          put(cv(b.p, 'iiTarget'));
         }
         walk(b.children);
       });
@@ -16390,6 +16537,25 @@
     return set;
   }
   var exportRevealSet = null;
+  /* 手机端覆盖：只在窄屏生效，用 !important 压过 section 上的内联 padding。
+     桌面调好的留白搬到手机上往往太多（120px × 2 就吃掉半屏），这里单独给一档。 */
+  function mobileCSS() {
+    var out = [];
+    (function walk(list) {
+      (list || []).forEach(function (b) {
+        if (!b) return;
+        var y = cnum(b.p, 'mPadY'), x = cnum(b.p, 'mPadX');
+        if (y > 0 || x > 0) {
+          var d = [];
+          if (y > 0) { d.push('padding-top:' + y + 'px!important'); d.push('padding-bottom:' + y + 'px!important'); }
+          if (x > 0) { d.push('padding-left:' + x + 'px!important'); d.push('padding-right:' + x + 'px!important'); }
+          out.push('[data-wr-id="' + String(b.id || '').replace(/[^a-zA-Z0-9_-]/g, '') + '"]{' + d.join(';') + '}');
+        }
+        walk(b.children);
+      });
+    })(state.blocks);
+    return out.length ? '@media(max-width:720px){\n' + out.join('\n') + '\n}' : '';
+  }
   function triggerScript() {
     return 'var __wrTrig=(' + wrTriggerRun.toString() + ')();';
   }
@@ -16683,7 +16849,7 @@
   }
 
   function interactiveFlags() {
-    var n = { carousel: 0, tabs: 0, countdown: 0, compare: 0, newsletter: 0, share: 0, checkbox: 0, any: 0 };
+    var n = { carousel: 0, tabs: 0, countdown: 0, compare: 0, newsletter: 0, share: 0, checkbox: 0, form: 0, any: 0 };
     (function walk(list) {
       (list || []).forEach(function (b) {
         if (!b) return;
@@ -16694,6 +16860,7 @@
         if (b.type === 'newsletter') { n.newsletter++; n.any++; }
         if (b.type === 'share') { n.share++; n.any++; }
         if (b.type === 'checkboxset') { n.checkbox++; n.any++; }
+        if (b.type === 'form' && String(cv(b.p, 'formMail') || '').trim()) { n.form++; n.any++; }
         walk(b.children);
       });
     })(state.blocks);
@@ -16765,6 +16932,24 @@
         'form.addEventListener("submit",function(e){e.preventDefault();',
         'var box=form.parentNode,msg=box.querySelector(".wr-sub-msg");',
         'if(msg)msg.hidden=false;});',
+        '});'
+      );
+    }
+    if (f.form) {
+      // 纯静态页没有后端：把表单内容拼成一封邮件，交给访客自己的邮件客户端发送
+      L.push(
+        '[].forEach.call(document.querySelectorAll(".wr-form[data-wr-mail]"),function(box){',
+        'var to=box.getAttribute("data-wr-mail");if(!to)return;',
+        'var btn=box.querySelector("[data-wr-send]");if(!btn)return;',
+        'btn.addEventListener("click",function(){',
+        'var lines=[];',
+        '[].forEach.call(box.querySelectorAll("input,textarea"),function(el){',
+        'var v=String(el.value||"").trim();',
+        'if(v)lines.push((el.getAttribute("placeholder")||"内容")+"："+v);});',
+        'if(!lines.length)lines.push("（还没有填写内容）");',
+        'var sub=encodeURIComponent(document.title+" · 网站留言");',
+        'var body=encodeURIComponent(lines.join("\\n"));',
+        'location.href="mailto:"+to+"?subject="+sub+"&body="+body;});',
         '});'
       );
     }
@@ -16927,6 +17112,7 @@
       'a{text-decoration:none}\n' +
       '}\n' +
       componentCSS(false) + '\n' +
+      mobileCSS() + '\n' +
       '</style>\n' +
       (headJs.length ? '<script>' + headJs.join('') + '</script>\n' : '') +
       '</head>\n<body>\n' + introHTML(fx.intro) + '<main class="wr-page wr-fonts" id="top" style="font-family:' + font + '">\n' + body + '\n</main>\n' + modelTag + hintHTML(fx.intro) +
