@@ -542,8 +542,12 @@
   }
   function loadCfg(name) {
     return api('/api/' + encodeURIComponent(name)).then(function (d) {
-      if (d.ok) { S.cfg = d; return; }
-      S.cfg = { table: name, token: '', methods: 'GET,POST', hits: 0, endpoint: endpointOf(name) };
+      if (d.ok) { S.cfg = d; } else {
+        S.cfg = { table: name, token: '', methods: 'GET,POST', hits: 0, endpoint: endpointOf(name) };
+      }
+      return api('/members').then(function (m) {
+        if (m && m.ok) S.members = m;
+      }, function () { });
     });
   }
   function loadRows(page) {
@@ -725,6 +729,27 @@
       '</div></div>';
   }
 
+  var PERM_LABEL = { key: '只认密钥', public: '所有人', login: '需登录', owner: '仅本人' };
+  function selHTML(k, v) {
+    var cur = v || 'key';
+    return '<select class="wrdb-input" data-k="' + k + '" style="width:auto;display:inline-block;padding:4px 8px">' +
+      Object.keys(PERM_LABEL).map(function (x) {
+        return '<option value="' + x + '"' + (x === cur ? ' selected' : '') + '>' + PERM_LABEL[x] + '</option>';
+      }).join('') + '</select>';
+  }
+  function ownerHTML(v) {
+    var cols = ((S.info && S.info.name === S.table ? S.info.columns : null) ||
+      (S.rows && S.rows.table === S.table ? S.rows.columns : []) || [])
+      .filter(function (c) { return c && !c.pk; });
+    var opts = ['<option value="">不设置</option>'];
+    cols.forEach(function (c) {
+      opts.push('<option value="' + esc(c.name) + '"' + (c.name === v ? ' selected' : '') + '>' +
+        esc(c.name) + '</option>');
+    });
+    return '<select class="wrdb-input" data-k="owner_field" style="width:auto;display:inline-block;padding:4px 8px">' +
+      opts.join('') + '</select>';
+  }
+
   function apiHTML() {
     var cfg = S.cfg && S.cfg.table === S.table ? S.cfg : null;
     if (!cfg) return '<div class="wrdb-empty">正在读取接口配置…</div>';
@@ -740,6 +765,9 @@
     return '<div class="wrdb-box">' +
       '<div class="wrdb-kv">状态 ' + state + '<span class="sp"></span>' +
       '<span class="wrdb-hint" style="margin:0">已调用 ' + nfmt(cfg.hits || 0) + ' 次</span></div>' +
+      (S.members ? '<div class="wrdb-kv" style="margin-top:8px">会员 <b>' + nfmt(S.members.total || 0) +
+        '</b> 人<span class="sp"></span><span class="wrdb-hint" style="margin:0">注册在「' +
+        esc(S.pname || '这个项目') + '」下，只属于这个站</span></div>' : '') +
       '</div>' +
 
       '<div class="wrdb-box"><div class="wrdb-kv">接口地址 <b>' + esc(ep) + '</b>' +
@@ -763,11 +791,23 @@
       '</div>' +
       '<div class="wrdb-tip">关掉写入就只能读；两个都关掉等于暂停接口，密钥仍然保留，改回来页面不用换密钥。</div></div>' +
 
+      '<div class="wrdb-box" id="wrdbPerm"><div class="wrdb-label" style="margin-bottom:8px">访问权限</div>' +
+      '<div class="wrdb-kv" style="gap:14px;flex-wrap:wrap">' +
+      '<label style="font-size:12px;color:var(--ui-muted)">读取 ' + selHTML('access', cfg.access) + '</label>' +
+      '<label style="font-size:12px;color:var(--ui-muted)">写入 ' + selHTML('waccess', cfg.waccess) + '</label>' +
+      '</div>' +
+      '<div class="wrdb-kv" style="margin-top:10px">' +
+      '<label style="font-size:12px;color:var(--ui-muted)">归属字段 ' + ownerHTML(cfg.owner_field) + '</label>' +
+      '</div>' +
+      '<div class="wrdb-tip">只认密钥＝必须带 key，最安全；所有人＝不登录也能读写；需登录＝必须有项目会员账号；' +
+      '仅本人＝只能看到、修改自己的行（靠归属字段自动填当前用户 id）。填了密钥的调用一律放行，方便你在后台维护。</div></div>' +
+
       '<div class="wrdb-box"><div class="wrdb-label" style="margin-bottom:8px">直接放进页面</div>' +
       (has
         ? '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">' +
           '<button class="wrdb-btn sm primary" data-act="addlist">＋ 数据列表</button>' +
           '<button class="wrdb-btn sm" data-act="addform">＋ 数据表单</button>' +
+          '<button class="wrdb-btn sm" data-act="addlogin">＋ 登录注册</button>' +
           '<span class="wrdb-hint" style="margin:0">插到页面末尾，接口地址和密钥自动填好</span></div>'
         : '<div class="wrdb-hint" style="margin:0">先生成密钥，才能把这张表接到页面。</div>') +
       '</div>' +
@@ -1097,7 +1137,15 @@
     var proj = site.getProject();
     if (!proj || !Array.isArray(proj.blocks)) { toast('读不到当前项目，请刷新编辑器', true); return; }
     var p, type;
-    if (kind === 'datalist') {
+    if (kind === 'authbox') {
+      type = 'authbox';
+      p = {
+        auTitle: '登录你的账户',
+        auSub: '登录后可以发布内容、查看自己的记录。',
+        auBase: baseUrl() + '/api/auth',
+        auShowReg: '1'
+      };
+    } else if (kind === 'datalist') {
       type = 'datalist';
       p = {
         dlTitle: labelOf(S.table), dlTable: S.table, dlKey: key,
@@ -1129,7 +1177,7 @@
     proj.blocks.push({ type: type, p: p });
     if (!site.loadProject(proj)) { toast('插入失败，请从素材库手动添加', true); return; }
     close();
-    toast('✓ 已插到页面末尾：' + (kind === 'datalist' ? '数据列表' : '数据表单'));
+    toast('✓ 已插到页面末尾：' + (kind === 'datalist' ? '数据列表' : kind === 'authbox' ? '登录注册' : '数据表单'));
   }
 
   /* ---------------- 交互 ---------------- */
@@ -1207,6 +1255,7 @@
     if (a === 'page') return loadRows(Number(act.getAttribute('data-p'))).then(function () { render(); });
     if (a === 'addlist') return insertBlock('datalist');
     if (a === 'addform') return insertBlock('dataform');
+    if (a === 'addlogin') return insertBlock('authbox');
     if (a === 'exportdb') {
       if (!S.tables.length) { toast('先建一张表，再导出后端', true); return; }
       toast('正在打包…');
@@ -1227,6 +1276,13 @@
 
   /* 输入类控件单独绑，避免整块重绘打断输入 */
   function bindForm() {
+    $$('#wrdbPerm select').forEach(function (sel) {
+      sel.addEventListener('change', function () {
+        if (!S.cfg) return;
+        S.cfg[sel.getAttribute('data-k')] = sel.value;
+        saveApi(false);
+      });
+    });
     var name = $('#wrdbName');
     if (name) {
       name.addEventListener('input', function () {
@@ -1399,7 +1455,11 @@
     var picked = $$('#wrdbMain .wrdb-seg button.on').map(function (b) { return b.getAttribute('data-m'); });
     api('/api/' + encodeURIComponent(S.table), {
       method: 'POST',
-      body: { methods: picked.join(','), reset: !!reset }
+      body: {
+        methods: picked.join(','), reset: !!reset,
+        access: S.cfg.access || 'key', waccess: S.cfg.waccess || 'key',
+        owner_field: S.cfg.owner_field || ''
+      }
     }).then(function (d) {
       if (!d.ok) { toast(d.msg || '保存失败', true); return; }
       S.cfg = d;

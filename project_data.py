@@ -13,6 +13,7 @@
     import project_data
     project_data.init(app, db=db, Project=Project, ...)
 """
+import hashlib
 import io
 import json
 import os
@@ -47,6 +48,168 @@ _rate_ok = None
 _db_token = None
 _READY = False
 
+# ---------------------------------------------------------------- 项目会员
+# 每个项目一套独立的会员体系：同一个邮箱在不同项目里是不同账号，互不影响。
+AUTH_USERS = "_wr_pd_users"
+AUTH_SESS = "_wr_pd_sessions"
+PWD_ITER = 200000
+ACCESS_OK = ("key", "public", "login", "owner")
+EMAIL_RE = re.compile(r"^[^\s@]{1,64}@[^\s@]{1,120}\.[^\s@]{2,20}$")
+_LOCK_MS = 10 * 60 * 1000
+
+
+def _hash_pwd(pwd, salt=None):
+    salt = salt or secrets.token_hex(16)
+    dk = hashlib.pbkdf2_hmac("sha256", pwd.encode("utf-8"), salt.encode("utf-8"), PWD_ITER)
+    return "pbkdf2$%d$%s$%s" % (PWD_ITER, salt, dk.hex())
+
+
+def _check_pwd(pwd, packed):
+    try:
+        algo, iters, salt, digest = str(packed or "").split("$")
+        if algo != "pbkdf2":
+            return False
+        dk = hashlib.pbkdf2_hmac("sha256", pwd.encode("utf-8"), salt.encode("utf-8"), int(iters))
+        return secrets.compare_digest(dk.hex(), digest)
+    except Exception:
+        return False
+
+
+def _ck(pid):
+    """cookie 名带项目前缀，多个项目的登录态互不覆盖。"""
+    return "wr_" + (re.sub(r"[^a-z0-9]", "", str(pid).lower())[:8] or "p") + "_s"
+
+
+def _is_https():
+    return bool(request.is_secure or
+                (request.headers.get("X-Forwarded-Proto") or "").lower() == "https")
+
+
+def _same_origin():
+    """写操作校验来源：跨站表单拿不到 JSON，再叠一层 Origin 检查。"""
+    org = request.headers.get("Origin") or ""
+    if not org:
+        return True
+    try:
+        host = org.split("://", 1)[1].split("/")[0]
+    except Exception:
+        return False
+    return host == (request.host or "")
+
+
+def _sess_kill(token):
+    if not token:
+        return
+    try:
+        with _db.engine.begin() as conn:
+            conn.execute(sa_text("DELETE FROM " + _q(AUTH_SESS) + " WHERE token = :t"), {"t": token})
+    except Exception:
+        pass
+
+
+def _sess_new(pid, uid, days=30):
+    token = secrets.token_urlsafe(32)
+    now = _now_ms()
+    _ensure()
+    with _db.engine.begin() as conn:
+        conn.execute(sa_text("DELETE FROM " + _q(AUTH_SESS) + " WHERE expires_at < :n"), {"n": now})
+        conn.execute(sa_text(
+            "INSERT INTO " + _q(AUTH_SESS) +
+            " (token, pid, uid, created_at, expires_at, ip, ua)"
+            " VALUES (:t, :p, :u, :c, :e, :i, :a)"),
+            {"t": token, "p": pid, "u": uid, "c": now, "e": now + int(days) * 86400000,
+             "i": (request.headers.get("X-Forwarded-For") or request.remote_addr or "")[:60],
+             "a": (request.headers.get("User-Agent") or "")[:110]})
+    return token
+
+
+def _uid_of(pid):
+    # 跨域页面拿不到 cookie（SameSite），所以同时支持 Authorization 风格的请求头
+    token = request.headers.get("X-Auth-Token") or request.cookies.get(_ck(pid)) or ""
+    if len(token) < 20:
+        return None
+    _ensure()
+    try:
+        with _db.engine.connect() as conn:
+            row = conn.execute(sa_text(
+                "SELECT uid, expires_at FROM " + _q(AUTH_SESS) +
+                " WHERE token = :t AND pid = :p"), {"t": token, "p": pid}).fetchone()
+    except Exception:
+        return None
+    if not row:
+        return None
+    if int(row[1] or 0) < _now_ms():
+        _sess_kill(token)
+        return None
+    return str(row[0])
+
+
+def _member(pid, uid=None):
+    uid = uid or _uid_of(pid)
+    if not uid:
+        return None
+    _ensure()
+    try:
+        with _db.engine.connect() as conn:
+            row = conn.execute(sa_text(
+                "SELECT uid, email, name, role, created_at, last_login FROM " + _q(AUTH_USERS) +
+                " WHERE pid = :p AND uid = :u AND status = 'active'"),
+                {"p": pid, "u": uid}).fetchone()
+    except Exception:
+        return None
+    if not row:
+        return None
+    return {"id": row[0], "email": row[1], "name": row[2], "role": row[3] or "user",
+            "created_at": row[4], "last_login": row[5]}
+
+
+def _cookie(resp, pid, token, days=30):
+    resp.set_cookie(_ck(pid), token, max_age=int(days) * 86400, path="/p/" + str(pid),
+                    httponly=True, samesite="Lax", secure=_is_https())
+    return resp
+
+
+def _find_user(pid, email):
+    _ensure()
+    try:
+        with _db.engine.connect() as conn:
+            return conn.execute(sa_text(
+                "SELECT uid, email, name, pass_hash, status, tries, locked_until FROM " + _q(AUTH_USERS) +
+                " WHERE pid = :p AND email = :e"), {"p": pid, "e": email}).fetchone()
+    except Exception:
+        return None
+
+
+def _acc(m, key, default="key"):
+    v = str(m.get(key) or default).strip().lower()
+    return v if v in ACCESS_OK else default
+
+
+def _owner_field(m, cols):
+    f = str(m.get("owner_field") or "").strip().lower()
+    if f and f in cols:
+        return f
+    return "user_id" if "user_id" in cols else ""
+
+
+def _key_ok(m):
+    token = str(m.get("token") or "")
+    key = request.args.get("key") or request.headers.get("X-Api-Key") or ""
+    return bool(token and key and secrets.compare_digest(token, str(key)))
+
+
+def _perm(pid, m, write=False):
+    """返回 (uid, 错误文案, HTTP 码)。uid 可能是 None（公开接口的匿名访问）。"""
+    if _key_ok(m):
+        return _uid_of(pid), "", 0
+    acc = _acc(m, "waccess" if write else "access")
+    if acc == "key":
+        return None, ("这张表只接受带密钥的写入" if write else "这张表需要接口密钥"), 401
+    uid = _uid_of(pid)
+    if acc in ("login", "owner") and not uid:
+        return None, "请先登录", 401
+    return uid, "", 0
+
 
 # ---------------------------------------------------------------- 基础设施
 def _ensure():
@@ -68,6 +231,40 @@ def _ensure():
                 "hits INTEGER DEFAULT 0, "
                 "last_at BIGINT, "
                 "PRIMARY KEY (pid, name))"))
+        # 老库升级：权限三列是按需加的，不用手工迁移
+        for col, ddl in (("access", "VARCHAR(12) DEFAULT 'key'"),
+                         ("waccess", "VARCHAR(12) DEFAULT 'key'"),
+                         ("owner_field", "VARCHAR(41) DEFAULT ''")):
+            try:
+                with _db.engine.begin() as conn:
+                    conn.execute(sa_text("ALTER TABLE " + _q(META) + " ADD COLUMN " + col + " " + ddl))
+            except Exception:
+                pass
+        # 项目会员：账号与会话。两张表都用 pid 隔离，跨项目互不可见。
+        with _db.engine.begin() as conn:
+            conn.execute(sa_text(
+                "CREATE TABLE IF NOT EXISTS " + _q(AUTH_USERS) + " ("
+                "pid VARCHAR(64) NOT NULL, "
+                "uid VARCHAR(32) NOT NULL, "
+                "email VARCHAR(160) NOT NULL, "
+                "name VARCHAR(40) NOT NULL, "
+                "pass_hash VARCHAR(255) NOT NULL, "
+                "role VARCHAR(16) DEFAULT 'user', "
+                "status VARCHAR(16) DEFAULT 'active', "
+                "created_at BIGINT, "
+                "last_login BIGINT DEFAULT 0, "
+                "tries INTEGER DEFAULT 0, "
+                "locked_until BIGINT DEFAULT 0, "
+                "PRIMARY KEY (pid, uid))"))
+            conn.execute(sa_text(
+                "CREATE TABLE IF NOT EXISTS " + _q(AUTH_SESS) + " ("
+                "token VARCHAR(64) PRIMARY KEY, "
+                "pid VARCHAR(64) NOT NULL, "
+                "uid VARCHAR(32) NOT NULL, "
+                "created_at BIGINT, "
+                "expires_at BIGINT, "
+                "ip VARCHAR(64), "
+                "ua VARCHAR(120))"))
         _READY = True
     except Exception:
         # 并发首次创建时可能撞上「已存在」，下一轮自然会成功
@@ -119,25 +316,30 @@ def _meta_one(pid, name):
     return rows[0] if rows else None
 
 
-def _save_meta(pid, name, tbl, schema, token=None, methods="GET,POST"):
+def _save_meta(pid, name, tbl, schema, token=None, methods="GET,POST",
+               access=None, waccess=None, owner_field=None):
     _ensure()
-    old = _meta_one(pid, name)
+    old = _meta_one(pid, name) or {}
     now = _now_ms()
+    acc = access if access is not None else (old.get("access") or "key")
+    wacc = waccess if waccess is not None else (old.get("waccess") or "key")
+    own = owner_field if owner_field is not None else (old.get("owner_field") or "")
     with _db.engine.begin() as conn:
         if old:
             conn.execute(sa_text(
-                "UPDATE " + _q(META) + " SET tbl = :t, schema_json = :s, token = :k, methods = :m"
+                "UPDATE " + _q(META) + " SET tbl = :t, schema_json = :s, token = :k, methods = :m,"
+                " access = :a, waccess = :w, owner_field = :o"
                 " WHERE pid = :p AND name = :n"),
                 {"t": tbl, "s": json.dumps(schema, ensure_ascii=False),
                  "k": token if token is not None else old.get("token"),
-                 "m": methods, "p": pid, "n": name})
+                 "m": methods, "a": acc, "w": wacc, "o": own, "p": pid, "n": name})
         else:
             conn.execute(sa_text(
                 "INSERT INTO " + _q(META) +
-                " (pid, name, tbl, schema_json, token, methods, created_at, hits)"
-                " VALUES (:p, :n, :t, :s, :k, :m, :c, 0)"),
+                " (pid, name, tbl, schema_json, token, methods, created_at, hits, access, waccess, owner_field)"
+                " VALUES (:p, :n, :t, :s, :k, :m, :c, 0, :a, :w, :o)"),
                 {"p": pid, "n": name, "t": tbl, "s": json.dumps(schema, ensure_ascii=False),
-                 "k": token, "m": methods, "c": now})
+                 "k": token, "m": methods, "c": now, "a": acc, "w": wacc, "o": own})
     return _meta_one(pid, name)
 
 
@@ -337,14 +539,16 @@ def _update_row(tbl, key, values):
     params = {"v_" + k: v for k, v in values.items()}
     params.update({"k_" + k: v for k, v in key.items()})
     with _db.engine.begin() as conn:
-        conn.execute(sa_text("UPDATE " + _q(tbl) + " SET " + sets + " WHERE " + where), params)
+        res = conn.execute(sa_text("UPDATE " + _q(tbl) + " SET " + sets + " WHERE " + where), params)
+        return int(res.rowcount or 0)
 
 
 def _delete_row(tbl, key):
     where = " AND ".join(_q(k) + " = :k_" + k for k in key)
     with _db.engine.begin() as conn:
-        conn.execute(sa_text("DELETE FROM " + _q(tbl) + " WHERE " + where),
-                     {"k_" + k: v for k, v in key.items()})
+        res = conn.execute(sa_text("DELETE FROM " + _q(tbl) + " WHERE " + where),
+                           {"k_" + k: v for k, v in key.items()})
+        return int(res.rowcount or 0)
 
 
 # ---------------------------------------------------------------- 路由
@@ -365,6 +569,8 @@ def init(app, db, Project, ok, fail, body, now_ms, q, short_err, rate_ok, db_tok
                 "name": m["name"], "rows": _count(m["tbl"]),
                 "columns": len(json.loads(m.get("schema_json") or "[]")),
                 "api": bool(m.get("token")), "methods": m.get("methods") or "",
+                "access": m.get("access") or "key", "waccess": m.get("waccess") or "key",
+                "owner_field": m.get("owner_field") or "",
             })
         engine = _db.engine.dialect.name
         version = ""
@@ -612,15 +818,29 @@ def init(app, db, Project, ok, fail, body, now_ms, q, short_err, rate_ok, db_tok
             if data.get("reset") or not token:
                 token = secrets.token_urlsafe(24)
             schema = json.loads(m.get("schema_json") or "[]")
+            access = str(data.get("access") or "").strip().lower()
+            waccess = str(data.get("waccess") or "").strip().lower()
+            owner_field = str(data.get("owner_field") or "").strip().lower()
+            if access and access not in ACCESS_OK:
+                return _fail("读取权限只能是 key / public / login / owner", 400)
+            if waccess and waccess not in ACCESS_OK:
+                return _fail("写入权限只能是 key / public / login / owner", 400)
+            if owner_field and not COL_RE.match(owner_field):
+                return _fail("归属字段名不合法", 400)
             _save_meta(pid, m["name"], m["tbl"], schema, token=token,
-                       methods=",".join(methods) if methods else "")
+                       methods=",".join(methods) if methods else "",
+                       access=access or None, waccess=waccess or None,
+                       owner_field=owner_field if owner_field is not None else None)
             m = _meta_one(pid, m["name"])
         token = m.get("token") or ""
         base = request.host_url.rstrip("/")
         return _ok(table=m["name"], token=token,
                    methods=(m.get("methods") or "GET,POST") if token else "GET,POST",
                    created=m.get("created_at"), hits=m.get("hits") or 0,
+                   access=m.get("access") or "key", waccess=m.get("waccess") or "key",
+                   owner_field=m.get("owner_field") or "",
                    endpoint=base + "/p/" + pid + "/api/data/" + m["name"],
+                   auth_endpoint=base + "/p/" + pid + "/api/auth",
                    open_=bool(token))
 
     # ---------------- 管理：一键模板 ----------------
@@ -713,6 +933,9 @@ def init(app, db, Project, ok, fail, body, now_ms, q, short_err, rate_ok, db_tok
                 "columns": schema,
                 "key": m.get("token") or "",
                 "methods": m.get("methods") or "GET,POST",
+                "access": m.get("access") or "key",
+                "waccess": m.get("waccess") or "key",
+                "owner_field": m.get("owner_field") or "",
             })
             seed[m["name"]] = rows
 
@@ -734,6 +957,207 @@ def init(app, db, Project, ok, fail, body, now_ms, q, short_err, rate_ok, db_tok
         return send_file(buf, mimetype="application/zip", as_attachment=True,
                          download_name=name_safe + "-backend.zip")
 
+    # ---------------- 项目会员：注册 / 登录 / 退出 ----------------
+    @app.route("/p/<pid>/api/auth/me")
+    def pauth_me(pid):
+        u = _member(pid)
+        return _ok(user=u, logged=bool(u))
+
+    @app.route("/p/<pid>/api/auth/register", methods=["POST", "OPTIONS"])
+    def pauth_register(pid):
+        if request.method == "OPTIONS":
+            return ("", 204)
+        data = _body()
+        email = str(data.get("email") or "").strip().lower()[:160]
+        name = str(data.get("name") or "").strip()[:40]
+        pwd = str(data.get("password") or "")
+        if not EMAIL_RE.match(email):
+            return _fail("邮箱格式不对", 400)
+        if len(pwd) < 8:
+            return _fail("密码至少 8 位", 400)
+        if len(pwd) > 128:
+            return _fail("密码太长了（最多 128 位）", 400)
+        if not name:
+            name = email.split("@")[0][:20]
+        ip = (request.headers.get("X-Forwarded-For") or request.remote_addr or "").split(",")[0].strip()
+        if not _rate_ok(pid + "|reg|" + (ip or "?")):
+            return _fail("请求太频繁，请稍后再试", 429)
+        if _find_user(pid, email):
+            return _fail("这个邮箱已经注册过了，直接登录", 409)
+        uid = "u_" + secrets.token_hex(8)
+        now = _now_ms()
+        try:
+            with _db.engine.begin() as conn:
+                conn.execute(sa_text(
+                    "INSERT INTO " + _q(AUTH_USERS) +
+                    " (pid, uid, email, name, pass_hash, role, status, created_at, last_login, tries, locked_until)"
+                    " VALUES (:p, :u, :e, :n, :h, 'user', 'active', :c, :c, 0, 0)"),
+                    {"p": pid, "u": uid, "e": email, "n": name, "h": _hash_pwd(pwd), "c": now})
+        except Exception as err:
+            return _fail("注册失败：" + _short_err(err), 500)
+        token = _sess_new(pid, uid)
+        return _cookie(_ok(user=_member(pid, uid), logged=True, token=token), pid, token)
+
+    @app.route("/p/<pid>/api/auth/login", methods=["POST", "OPTIONS"])
+    def pauth_login(pid):
+        if request.method == "OPTIONS":
+            return ("", 204)
+        data = _body()
+        email = str(data.get("email") or "").strip().lower()[:160]
+        pwd = str(data.get("password") or "")
+        if not email or not pwd:
+            return _fail("请填邮箱和密码", 400)
+        ip = (request.headers.get("X-Forwarded-For") or request.remote_addr or "").split(",")[0].strip()
+        if not _rate_ok(pid + "|login|" + (ip or "?")):
+            return _fail("请求太频繁，请稍后再试", 429)
+        row = _find_user(pid, email)
+        if not row:
+            return _fail("邮箱或密码不对", 401)
+        uid, nm, ph, status = str(row[0]), row[2], row[3], str(row[4] or "active")
+        tries, locked = int(row[5] or 0), int(row[6] or 0)
+        now = _now_ms()
+        if status != "active":
+            return _fail("这个账号已被停用", 403)
+        if locked > now:
+            left = max(1, int((locked - now) / 60000) + 1)
+            return _fail("试错太多次，请 %d 分钟后再试" % left, 429)
+        if not _check_pwd(pwd, ph):
+            tries += 1
+            lock = now + _LOCK_MS if tries >= 5 else 0
+            try:
+                with _db.engine.begin() as conn:
+                    conn.execute(sa_text(
+                        "UPDATE " + _q(AUTH_USERS) + " SET tries = :t, locked_until = :l"
+                        " WHERE pid = :p AND uid = :u"), {"t": tries, "l": lock, "p": pid, "u": uid})
+            except Exception:
+                pass
+            left = 5 - tries
+            return _fail("邮箱或密码不对" + ("，还可以试 %d 次" % left if left > 0 else "，账号已锁定 10 分钟"), 401)
+        days = 30 if data.get("remember") else 1
+        try:
+            with _db.engine.begin() as conn:
+                conn.execute(sa_text(
+                    "UPDATE " + _q(AUTH_USERS) +
+                    " SET tries = 0, locked_until = 0, last_login = :n WHERE pid = :p AND uid = :u"),
+                    {"n": now, "p": pid, "u": uid})
+        except Exception:
+            pass
+        token = _sess_new(pid, uid, days)
+        return _cookie(_ok(user=_member(pid, uid), logged=True, days=days, token=token), pid, token, days)
+
+    @app.route("/p/<pid>/api/auth/logout", methods=["POST", "OPTIONS"])
+    def pauth_logout(pid):
+        if request.method == "OPTIONS":
+            return ("", 204)
+        _sess_kill(request.headers.get("X-Auth-Token") or request.cookies.get(_ck(pid)) or "")
+        resp = _ok(logged=False)
+        resp.delete_cookie(_ck(pid), path="/p/" + str(pid))
+        return resp
+
+    @app.route("/p/<pid>/api/auth/update", methods=["POST", "OPTIONS"])
+    def pauth_update(pid):
+        if request.method == "OPTIONS":
+            return ("", 204)
+        u = _member(pid)
+        if not u:
+            return _fail("请先登录", 401)
+        data = _body()
+        sets, params = [], {"p": pid, "u": u["id"]}
+        name = str(data.get("name") or "").strip()[:40]
+        if name and name != u["name"]:
+            sets.append("name = :n")
+            params["n"] = name
+        pwd = str(data.get("password") or "")
+        if pwd:
+            if len(pwd) < 8:
+                return _fail("新密码至少 8 位", 400)
+            row = _find_user(pid, u["email"])
+            if not row or not _check_pwd(str(data.get("old_password") or ""), row[3]):
+                return _fail("原密码不对", 401)
+            sets.append("pass_hash = :h")
+            params["h"] = _hash_pwd(pwd)
+        if not sets:
+            return _fail("没有要修改的内容", 400)
+        try:
+            with _db.engine.begin() as conn:
+                conn.execute(sa_text("UPDATE " + _q(AUTH_USERS) + " SET " + ", ".join(sets) +
+                                     " WHERE pid = :p AND uid = :u"), params)
+        except Exception as err:
+            return _fail("保存失败：" + _short_err(err), 500)
+        return _ok(user=_member(pid, u["id"]))
+
+    # 项目所有者看会员：只给数量与最近注册，不暴露密码
+    @app.route("/p/<pid>/api/db/members")
+    def pdb_members(pid):
+        proj = _guard(pid)
+        if not isinstance(proj, _Project):
+            return proj
+        _ensure()
+        out = []
+        try:
+            with _db.engine.connect() as conn:
+                total = int(conn.execute(sa_text(
+                    "SELECT COUNT(*) FROM " + _q(AUTH_USERS) + " WHERE pid = :p"), {"p": pid}).scalar() or 0)
+                rows = conn.execute(sa_text(
+                    "SELECT uid, email, name, role, created_at, last_login FROM " + _q(AUTH_USERS) +
+                    " WHERE pid = :p ORDER BY created_at DESC LIMIT 50"), {"p": pid}).fetchall()
+            out = [{"id": r[0], "email": r[1], "name": r[2], "role": r[3],
+                    "created_at": r[4], "last_login": r[5]} for r in rows]
+        except Exception:
+            total = 0
+        return _ok(total=total, users=out)
+
+    # ---------------- 公开接口：行级改 / 删 ----------------
+    @app.route("/p/<pid>/api/data/<name>/row", methods=["POST", "OPTIONS"])
+    def pdb_row_op(pid, name):
+        if request.method == "OPTIONS":
+            return ("", 204)
+        m = _meta_one(pid, str(name or "").strip().lower())
+        if not m:
+            return _fail("接口不存在", 404)
+        uid, perr, pcode = _perm(pid, m, write=True)
+        if perr:
+            return _fail(perr, pcode)
+        data = _body()
+        op = str(data.get("op") or "").strip().lower()
+        if op not in ("update", "delete"):
+            return _fail("op 只能是 update 或 delete", 400)
+        schema = json.loads(m.get("schema_json") or "[]")
+        cols = [c["name"] for c in schema]
+        pk = [c["name"] for c in schema if c.get("pk")]
+        key = _row_key(data.get("key"))
+        if not key:
+            return _fail("缺少主键", 400)
+        for k in list(key.keys()):
+            if k not in pk:
+                return _fail("主键字段不正确", 400)
+            v = key[k]
+            if isinstance(v, str) and re.match(r"^-?\d+$", v):
+                key[k] = int(v)
+        if _acc(m, "waccess") == "owner" and not _key_ok(m):
+            of = _owner_field(m, cols)
+            if not of:
+                return _fail("这张表还没设置归属字段（如 user_id）", 500)
+            key[of] = uid
+        try:
+            if op == "delete":
+                cnt = _delete_row(m["tbl"], key)
+                if cnt <= 0:
+                    return _fail("没有找到这条记录，或者它不是你的", 404)
+                return _ok(deleted=cnt)
+            vals = _payload_values(data.get("values") or {}, cols)
+            for c in schema:
+                if c.get("pk"):
+                    vals.pop(c["name"], None)
+            if not vals:
+                return _fail("没有要修改的字段", 400)
+            cnt = _update_row(m["tbl"], key, vals)
+            if cnt <= 0:
+                return _fail("没有找到这条记录，或者它不是你的", 404)
+            return _ok(updated=cnt)
+        except Exception as err:
+            return _fail("操作失败：" + _short_err(err), 500)
+
     # ---------------- 公开接口：页面里的 fetch 打这里 ----------------
     @app.route("/p/<pid>/api/data/<name>", methods=["GET", "POST", "OPTIONS"])
     def pdb_public(pid, name):
@@ -742,12 +1166,11 @@ def init(app, db, Project, ok, fail, body, now_ms, q, short_err, rate_ok, db_tok
         m = _meta_one(pid, str(name or "").strip().lower())
         if not m:
             return _fail("接口不存在", 404)
-        token = m.get("token") or ""
-        if not token:
+        if not str(m.get("token") or "") and _acc(m, "access") == "key" and _acc(m, "waccess") == "key":
             return _fail("这张表还没开通接口，请在编辑器里生成密钥", 403)
-        key = request.args.get("key") or request.headers.get("X-Api-Key") or ""
-        if not key or not secrets.compare_digest(str(token), str(key)):
-            return _fail("密钥不正确", 401)
+        uid, perr, pcode = _perm(pid, m, write=(request.method == "POST"))
+        if perr:
+            return _fail(perr, pcode)
         ip = (request.headers.get("X-Forwarded-For") or request.remote_addr or "").split(",")[0].strip()
         if not _rate_ok(pid + "|" + (ip or "?")):
             return _fail("请求太频繁，请稍后再试", 429)
@@ -778,6 +1201,12 @@ def init(app, db, Project, ok, fail, body, now_ms, q, short_err, rate_ok, db_tok
                 order = cols[0] if cols else ""
             direction = "DESC" if (request.args.get("dir") or "").lower() == "desc" else "ASC"
             where, params = [], {}
+            if _acc(m, "access") == "owner" and not _key_ok(m):
+                of = _owner_field(m, cols)
+                if not of:
+                    return _fail("这张表还没设置归属字段（如 user_id）", 500)
+                where.append(_q(of) + " = :f_uid")
+                params["f_uid"] = uid
             for k, v in request.args.items():
                 if k in ("key", "limit", "offset", "order", "dir") or k not in cols:
                     continue
@@ -803,6 +1232,12 @@ def init(app, db, Project, ok, fail, body, now_ms, q, short_err, rate_ok, db_tok
             return _fail("请提交 JSON 对象", 400)
         if len(payload) > 60:
             return _fail("字段过多", 400)
+        if _acc(m, "waccess") == "owner" and not _key_ok(m):
+            of = _owner_field(m, cols)
+            if not of:
+                return _fail("这张表还没设置归属字段（如 user_id）", 500)
+            payload = dict(payload)
+            payload[of] = uid
         values = _payload_values(payload, cols)
         for c in schema:
             if c.get("pk") and c.get("auto"):
@@ -913,10 +1348,14 @@ _BACKEND_PY = r'''# -*- coding: utf-8 -*-
 """__PROJECT__ · 数据后端
 
 由 WR Studio 导出：__COUNT__ 张表，Flask + SQLite，零外部依赖（除 Flask）。
+自带数据读写接口与项目会员体系（注册 / 登录 / 改密 / 行级权限）。
 启动：python app.py  ->  http://127.0.0.1:8000
 """
+import hashlib
 import json
 import os
+import re
+import secrets
 import sqlite3
 import time
 
@@ -932,6 +1371,10 @@ with open(os.path.join(BASE, "data.json"), encoding="utf-8") as f:
 
 app = Flask(__name__)
 _RATE = {}
+PWD_ITER = 200000
+COOKIE = "wr_site_s"
+LOCK_MS = 10 * 60 * 1000
+ACCESS_OK = ("key", "public", "login", "owner")
 
 
 def conn():
@@ -943,11 +1386,21 @@ def conn():
 
 
 def bootstrap():
-    """建表；表是空的就把导出时的数据灌进去。"""
+    """建表；表是空的就把导出时的数据灌进去。会员表按需创建。"""
     c = conn()
     try:
         for t in SCHEMA["tables"]:
             c.execute(t["ddl"])
+        c.execute(
+            'CREATE TABLE IF NOT EXISTS "_wr_users" ('
+            "uid TEXT PRIMARY KEY, email TEXT UNIQUE NOT NULL, name TEXT NOT NULL, "
+            "pass_hash TEXT NOT NULL, role TEXT DEFAULT 'user', status TEXT DEFAULT 'active', "
+            "created_at INTEGER, last_login INTEGER DEFAULT 0, tries INTEGER DEFAULT 0, "
+            "locked_until INTEGER DEFAULT 0)")
+        c.execute(
+            'CREATE TABLE IF NOT EXISTS "_wr_sessions" ('
+            "token TEXT PRIMARY KEY, uid TEXT NOT NULL, created_at INTEGER, expires_at INTEGER, "
+            "ip TEXT, ua TEXT)")
         c.commit()
         for t in SCHEMA["tables"]:
             n = c.execute('SELECT COUNT(*) FROM "%s"' % t["name"]).fetchone()[0]
@@ -993,29 +1446,245 @@ def table_of(name):
     return None
 
 
-@app.after_request
-def cors(resp):
-    if request.path.startswith("/api/data/"):
-        resp.headers["Access-Control-Allow-Origin"] = "*"
-        resp.headers["Access-Control-Allow-Headers"] = "Content-Type, X-Api-Key"
-        resp.headers["Access-Control-Allow-Methods"] = "GET, POST, OPTIONS"
+def now_ms():
+    return int(time.time() * 1000)
+
+
+def hash_pwd(pwd, salt=None):
+    salt = salt or secrets.token_hex(16)
+    dk = hashlib.pbkdf2_hmac("sha256", pwd.encode("utf-8"), salt.encode("utf-8"), PWD_ITER)
+    return "pbkdf2$%d$%s$%s" % (PWD_ITER, salt, dk.hex())
+
+
+def check_pwd(pwd, packed):
+    try:
+        algo, iters, salt, digest = str(packed or "").split("$")
+        if algo != "pbkdf2":
+            return False
+        dk = hashlib.pbkdf2_hmac("sha256", pwd.encode("utf-8"), salt.encode("utf-8"), int(iters))
+        return secrets.compare_digest(dk.hex(), digest)
+    except Exception:
+        return False
+
+
+def token_of():
+    return request.headers.get("X-Auth-Token") or request.cookies.get(COOKIE) or ""
+
+
+def current_uid():
+    tk = token_of()
+    if len(tk) < 20:
+        return None
+    c = conn()
+    try:
+        row = c.execute('SELECT uid, expires_at FROM "_wr_sessions" WHERE token = ?', (tk,)).fetchone()
+        if not row:
+            return None
+        if int(row["expires_at"] or 0) < now_ms():
+            c.execute('DELETE FROM "_wr_sessions" WHERE token = ?', (tk,))
+            c.commit()
+            return None
+        return row["uid"]
+    finally:
+        c.close()
+
+
+def member(uid=None):
+    uid = uid or current_uid()
+    if not uid:
+        return None
+    c = conn()
+    try:
+        r = c.execute('SELECT uid, email, name, role, created_at, last_login FROM "_wr_users" '
+                      "WHERE uid = ? AND status = 'active'", (uid,)).fetchone()
+        if not r:
+            return None
+        return {"id": r["uid"], "email": r["email"], "name": r["name"], "role": r["role"],
+                "created_at": r["created_at"], "last_login": r["last_login"]}
+    finally:
+        c.close()
+
+
+def new_session(uid, days=30):
+    tk = secrets.token_urlsafe(32)
+    t = now_ms()
+    c = conn()
+    try:
+        c.execute('DELETE FROM "_wr_sessions" WHERE expires_at < ?', (t,))
+        c.execute('INSERT INTO "_wr_sessions" (token, uid, created_at, expires_at, ip, ua) '
+                  'VALUES (?,?,?,?,?,?)',
+                  (tk, uid, t, t + int(days) * 86400000,
+                   (request.headers.get("X-Forwarded-For") or request.remote_addr or "")[:60],
+                   (request.headers.get("User-Agent") or "")[:110]))
+        c.commit()
+    finally:
+        c.close()
+    return tk
+
+
+def set_cookie(resp, tk, days=30):
+    resp.set_cookie(COOKIE, tk, max_age=int(days) * 86400, path="/", httponly=True,
+                    samesite="Lax", secure=bool(request.is_secure or
+                                                (request.headers.get("X-Forwarded-Proto") or "").lower() == "https"))
     return resp
 
 
-@app.get("/")
-def home():
-    path = os.path.join(BASE, "index.html")
-    if os.path.exists(path):
-        return send_file(path)
-    return ("数据后端已启动。把导出的 HTML 改名为 index.html 放到这个目录，就能一起访问。", 200,
-            {"Content-Type": "text/plain; charset=utf-8"})
+def acc(t, key, default="key"):
+    v = str(t.get(key) or default).strip().lower()
+    return v if v in ACCESS_OK else default
 
 
-@app.get("/api/health")
-def health():
-    return ok(tables=[t["name"] for t in SCHEMA["tables"]])
+def owner_field(t, cols):
+    f = str(t.get("owner_field") or "").strip().lower()
+    if f and f in cols:
+        return f
+    return "user_id" if "user_id" in cols else ""
 
 
+def key_ok(t):
+    token = str(t.get("key") or "")
+    key = request.args.get("key") or request.headers.get("X-Api-Key") or ""
+    return bool(token and key and secrets.compare_digest(token, str(key)))
+
+
+def perm(t, write=False):
+    if key_ok(t):
+        return current_uid(), "", 0
+    a = acc(t, "waccess" if write else "access")
+    if a == "key":
+        return None, ("这张表只接受带密钥的写入" if write else "这张表需要接口密钥"), 401
+    uid = current_uid()
+    if a in ("login", "owner") and not uid:
+        return None, "请先登录", 401
+    return uid, "", 0
+
+
+# ---------------------------------------------------------------- 会员接口
+@app.get("/api/auth/me")
+def a_me():
+    u = member()
+    return ok(user=u, logged=bool(u))
+
+
+@app.post("/api/auth/register")
+def a_register():
+    d = request.get_json(silent=True) or {}
+    email = str(d.get("email") or "").strip().lower()[:160]
+    name = str(d.get("name") or "").strip()[:40] or email.split("@")[0][:20]
+    pwd = str(d.get("password") or "")
+    if not re.match(r"^[^\s@]{1,64}@[^\s@]{1,120}\.[^\s@]{2,20}$", email):
+        return fail("邮箱格式不对", 400)
+    if len(pwd) < 8:
+        return fail("密码至少 8 位", 400)
+    ip = (request.headers.get("X-Forwarded-For") or request.remote_addr or "?").split(",")[0].strip()
+    if not rate_ok(ip):
+        return fail("请求太频繁，请稍后再试", 429)
+    c = conn()
+    try:
+        if c.execute('SELECT 1 FROM "_wr_users" WHERE email = ?', (email,)).fetchone():
+            return fail("这个邮箱已经注册过了，直接登录", 409)
+        uid = "u_" + secrets.token_hex(8)
+        c.execute('INSERT INTO "_wr_users" (uid, email, name, pass_hash, role, status, created_at, last_login, tries, locked_until)'
+                  " VALUES (?,?,?,?,'user','active',?,?,0,0)",
+                  (uid, email, name, hash_pwd(pwd), now_ms(), now_ms()))
+        c.commit()
+    finally:
+        c.close()
+    tk = new_session(uid)
+    return set_cookie(ok(user=member(uid), logged=True, token=tk), tk)
+
+
+@app.post("/api/auth/login")
+def a_login():
+    d = request.get_json(silent=True) or {}
+    email = str(d.get("email") or "").strip().lower()[:160]
+    pwd = str(d.get("password") or "")
+    if not email or not pwd:
+        return fail("请填邮箱和密码", 400)
+    ip = (request.headers.get("X-Forwarded-For") or request.remote_addr or "?").split(",")[0].strip()
+    if not rate_ok(ip):
+        return fail("请求太频繁，请稍后再试", 429)
+    c = conn()
+    try:
+        r = c.execute('SELECT * FROM "_wr_users" WHERE email = ?', (email,)).fetchone()
+        if not r:
+            return fail("邮箱或密码不对", 401)
+        if r["status"] != "active":
+            return fail("这个账号已被停用", 403)
+        if int(r["locked_until"] or 0) > now_ms():
+            left = max(1, int((r["locked_until"] - now_ms()) / 60000) + 1)
+            return fail("试错太多次，请 %d 分钟后再试" % left, 429)
+        if not check_pwd(pwd, r["pass_hash"]):
+            tries = int(r["tries"] or 0) + 1
+            lock = now_ms() + LOCK_MS if tries >= 5 else 0
+            c.execute('UPDATE "_wr_users" SET tries = ?, locked_until = ? WHERE uid = ?',
+                      (tries, lock, r["uid"]))
+            c.commit()
+            left = 5 - tries
+            return fail("邮箱或密码不对" + ("，还可以试 %d 次" % left if left > 0 else "，账号已锁定 10 分钟"), 401)
+        c.execute('UPDATE "_wr_users" SET tries = 0, locked_until = 0, last_login = ? WHERE uid = ?',
+                  (now_ms(), r["uid"]))
+        c.commit()
+        uid = r["uid"]
+    finally:
+        c.close()
+    days = 30 if d.get("remember") else 1
+    tk = new_session(uid, days)
+    return set_cookie(ok(user=member(uid), logged=True, token=tk, days=days), tk, days)
+
+
+@app.post("/api/auth/logout")
+def a_logout():
+    tk = token_of()
+    if tk:
+        c = conn()
+        try:
+            c.execute('DELETE FROM "_wr_sessions" WHERE token = ?', (tk,))
+            c.commit()
+        finally:
+            c.close()
+    resp = ok(logged=False)
+    resp.delete_cookie(COOKIE, path="/")
+    return resp
+
+
+@app.post("/api/auth/update")
+def a_update():
+    u = member()
+    if not u:
+        return fail("请先登录", 401)
+    d = request.get_json(silent=True) or {}
+    sets, params = [], []
+    name = str(d.get("name") or "").strip()[:40]
+    if name and name != u["name"]:
+        sets.append("name = ?")
+        params.append(name)
+    pwd = str(d.get("password") or "")
+    if pwd:
+        if len(pwd) < 8:
+            return fail("新密码至少 8 位", 400)
+        c = conn()
+        try:
+            r = c.execute('SELECT pass_hash FROM "_wr_users" WHERE uid = ?', (u["uid"],)).fetchone()
+        finally:
+            c.close()
+        if not r or not check_pwd(str(d.get("old_password") or ""), r["pass_hash"]):
+            return fail("原密码不对", 401)
+        sets.append("pass_hash = ?")
+        params.append(hash_pwd(pwd))
+    if not sets:
+        return fail("没有要修改的内容", 400)
+    params.append(u["id"])
+    c = conn()
+    try:
+        c.execute('UPDATE "_wr_users" SET %s WHERE uid = ?' % ", ".join(sets), params)
+        c.commit()
+    finally:
+        c.close()
+    return ok(user=member(u["id"]))
+
+
+# ---------------------------------------------------------------- 数据接口
 @app.route("/api/data/<name>", methods=["GET", "POST", "OPTIONS"])
 def data_api(name):
     if request.method == "OPTIONS":
@@ -1023,9 +1692,9 @@ def data_api(name):
     t = table_of(name)
     if not t:
         return fail("接口不存在", 404)
-    key = request.args.get("key") or request.headers.get("X-Api-Key") or ""
-    if not t.get("key") or key != t["key"]:
-        return fail("密钥不正确", 401)
+    uid, perr, pcode = perm(t, write=(request.method == "POST"))
+    if perr:
+        return fail(perr, pcode)
     ip = (request.headers.get("X-Forwarded-For") or request.remote_addr or "?").split(",")[0].strip()
     if not rate_ok(ip):
         return fail("请求太频繁，请稍后再试", 429)
@@ -1050,6 +1719,12 @@ def data_api(name):
                 order = cols[0] if cols else ""
             direction = "DESC" if (request.args.get("dir") or "").lower() == "desc" else "ASC"
             where, params = [], []
+            if acc(t, "access") == "owner" and not key_ok(t):
+                of = owner_field(t, cols)
+                if not of:
+                    return fail("这张表还没设置归属字段（如 user_id）", 500)
+                where.append('"%s" = ?' % of)
+                params.append(uid)
             for k, v in request.args.items():
                 if k in ("key", "limit", "offset", "order", "dir") or k not in cols:
                     continue
@@ -1069,6 +1744,12 @@ def data_api(name):
             return fail("请提交 JSON 对象", 400)
         if len(body) > 60:
             return fail("字段过多", 400)
+        if acc(t, "waccess") == "owner" and not key_ok(t):
+            of = owner_field(t, cols)
+            if not of:
+                return fail("这张表还没设置归属字段（如 user_id）", 500)
+            body = dict(body)
+            body[of] = uid
         vals = {}
         for k, v in body.items():
             if k not in cols:
@@ -1098,8 +1779,88 @@ def data_api(name):
         c.close()
 
 
+@app.post("/api/data/<name>/row")
+def row_op(name):
+    t = table_of(name)
+    if not t:
+        return fail("接口不存在", 404)
+    uid, perr, pcode = perm(t, write=True)
+    if perr:
+        return fail(perr, pcode)
+    d = request.get_json(silent=True) or {}
+    op = str(d.get("op") or "").lower()
+    if op not in ("update", "delete"):
+        return fail("op 只能是 update 或 delete", 400)
+    cols = [c["name"] for c in t["columns"]]
+    pk = [c["name"] for c in t["columns"] if c.get("pk")]
+    key = d.get("key") if isinstance(d.get("key"), dict) else {}
+    key = {k: v for k, v in key.items() if k in pk and isinstance(v, (str, int, float))}
+    if not key:
+        return fail("缺少主键", 400)
+    if acc(t, "waccess") == "owner" and not key_ok(t):
+        of = owner_field(t, cols)
+        if not of:
+            return fail("这张表还没设置归属字段（如 user_id）", 500)
+        key[of] = uid
+    sets, params = [], []
+    if op == "update":
+        vals = d.get("values") if isinstance(d.get("values"), dict) else {}
+        for k, v in vals.items():
+            if k in cols and k not in pk:
+                sets.append('"%s" = ?' % k)
+                params.append(v)
+        if not sets:
+            return fail("没有要修改的字段", 400)
+        sql = 'UPDATE "%s" SET %s WHERE %s' % (
+            t["name"], ", ".join(sets), " AND ".join('"%s" = ?' % k for k in key))
+        params += list(key.values())
+    else:
+        sql = 'DELETE FROM "%s" WHERE %s' % (t["name"], " AND ".join('"%s" = ?' % k for k in key))
+        params += list(key.values())
+    c = conn()
+    try:
+        cur = c.execute(sql, params)
+        c.commit()
+        n = cur.rowcount
+    finally:
+        c.close()
+    if n <= 0:
+        return fail("没有找到这条记录，或者它不是你的", 404)
+    return ok(**{("updated" if op == "update" else "deleted"): n})
+
+
+@app.after_request
+def cors(resp):
+    if request.path.startswith("/api/"):
+        resp.headers["Access-Control-Allow-Origin"] = "*"
+        resp.headers["Access-Control-Allow-Headers"] = "Content-Type, X-Api-Key, X-Auth-Token"
+        resp.headers["Access-Control-Allow-Methods"] = "GET, POST, OPTIONS"
+        resp.headers["Access-Control-Max-Age"] = "600"
+    return resp
+
+
+@app.get("/")
+def home():
+    path = os.path.join(BASE, "index.html")
+    if os.path.exists(path):
+        return send_file(path)
+    return ("数据后端已启动。把导出的 HTML 改名为 index.html 放到这个目录，就能一起访问。", 200,
+            {"Content-Type": "text/plain; charset=utf-8"})
+
+
+@app.get("/api/health")
+def health():
+    return ok(backend="flask+sqlite", project=SCHEMA.get("project", ""), tables=len(SCHEMA["tables"]))
+
+
 bootstrap()
 
 if __name__ == "__main__":
-    app.run(host="0.0.0.0", port=int(os.environ.get("PORT", "8000")))
+    # 本地双击运行时绑 127.0.0.1：部分 Windows 机器的主机名不是 UTF-8，
+    # 绑 0.0.0.0 时 werkzeug 会去做 getfqdn 解析而报 UnicodeDecodeError。
+    # 部署到云平台（设置了 PORT）时自动改成 0.0.0.0，供反向代理转发。
+    _port = int(os.environ.get("PORT", "8000"))
+    _host = os.environ.get("HOST") or ("0.0.0.0" if os.environ.get("PORT") else "127.0.0.1")
+    print("数据后端已启动：http://%s:%d" % (_host if _host != "0.0.0.0" else "127.0.0.1", _port))
+    app.run(host=_host, port=_port)
 '''
